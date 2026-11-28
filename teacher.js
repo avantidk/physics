@@ -2,8 +2,15 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '30';   /* website version: matches the published version number */
-window.__SITE_VER = SITE_VERSION;   /* data files are requested with ?v=<version>, so a new version never shows old cached questions */
+const SITE_VERSION = '31';   /* website version: matches the published version number */
+window.__SITE_VER = SITE_VERSION;
+/* on-screen size of a figure: scaled to fit between a minimum and a maximum (aspect ratio kept; the maximum wins), so a figure is never huge or tiny */
+window.__figSz = function (w, h) {
+  const MAXW = 320, MAXH = 220, MINW = 140, MINH = 80; w = Number(w) || 160; h = Number(h) || 120;
+  let s = Math.min(1, MAXW / w, MAXH / h);
+  if (w * s < MINW || h * s < MINH) s = Math.max(s, Math.min(Math.max(MINW / w, MINH / h), MAXW / w, MAXH / h));
+  return { w: Math.round(w * s), h: Math.round(h * s) };
+};   /* data files are requested with ?v=<version>, so a new version never shows old cached questions */
 const SHEET_W = 794, SHEET_H = 1123, PAD_X = 36, COL_GAP = 22;
 const MAX_FS = 15, MAN_MIN = 13.5, AUTO_MIN = 13.5;
 const CDN = {
@@ -200,7 +207,7 @@ function buildQ(q, n, p) {
   if (!stems.includes(stem)) stems.push(stem);
   const kids = [...stems];
   if (mt) kids.push(matchTable(mt));
-  if (q.f) kids.push(h('img', { class: 'fig', alt: 'Figure', src: figSrc(q.f), width: q.f.w, height: q.f.h }));
+  if (q.f) { const fz = window.__figSz(q.f.w, q.f.h); kids.push(h('img', { class: 'fig', alt: 'Figure', src: figSrc(q.f), width: fz.w, height: fz.h })); }
   if (after) { const aft = stemKids(after); let st2 = aft[aft.length - 1] && aft[aft.length - 1].tagName === 'DIV' ? aft[aft.length - 1] : null; if (!st2) { st2 = h('div', { class: 'stem' }); aft.push(st2); } tags.forEach(t => t && st2.append(t)); kids.push(...aft); }
   if (q.o.length) kids.push(h('div', { class: 'opts ' + cls, style: q.o.some(o => /\\d?frac/.test(o)) ? 'row-gap:.8em' : '' }, q.o.map((o, i) => h('div', { class: 'opt' }, h('b', { text: '(' + 'ABCD'[i] + ')' }), h('span', { text: o })))));
   const node = h('div', { class: 'sq' }, q.head ? h('div', { class: 'qhead', text: q.head }) : null, h('div', { class: 'qn', text: n + '.' }), h('div', { class: 'qb' }, kids));

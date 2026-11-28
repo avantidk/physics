@@ -665,7 +665,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     return String(fig ? figLines(s) : s).split('\n').map(function (line) {
       var tm = /^\{\{tbl:([\s\S]*)\}\}$/.exec(line.trim());
       if (tm) return '<table class="dt">' + window.__tblRows(tm[1]).map(function (r, ri) { return '<tr>' + r.map(function (c) { var t = ri ? 'td' : 'th'; return '<' + t + '>' + richHtml(c) + '</' + t + '>'; }).join('') + '</tr>'; }).join('') + '</table>';
-      if (line.trim() === '{{figure}}') return fig && fig.svg ? '<div class="fig" style="margin:6px 0">' + window.__qbSafeSvg(fig.svg).replace(/<svg /, '<svg style="width:' + (Number(fig.w) || 160) + 'px;height:' + (Number(fig.h) || 120) + 'px" ') + '</div>' : '';
+      if (line.trim() === '{{figure}}') return fig && fig.svg ? '<div class="fig" style="margin:6px 0">' + window.__qbSafeSvg(fig.svg).replace(/<svg /, '<svg style="width:' + (window.__figSz ? window.__figSz(fig.w, fig.h).w : (Number(fig.w) || 160)) + 'px;height:' + (window.__figSz ? window.__figSz(fig.w, fig.h).h : (Number(fig.h) || 120)) + 'px" ') + '</div>' : '';
       return segments(line).map(function (sg) {
         if (sg.t === 'text') return boldParts(sg.v).map(function (bp) { return bp.b ? '<b>' + esc(bp.s) + '</b>' : esc(bp.s); }).join('');
         try { return window.__mh(sg.v, sg.display); } catch (e) { return esc(sg.v); }
@@ -881,6 +881,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
 
   /* diagrams are stored at print size (at least 2x the pixels): show them 1.4x larger on screen so their labels are easy to read (max-width keeps them inside the card) */
   var FIGZ = 1.4;
+  var FSZ = function (w, h) { return window.__figSz ? window.__figSz(w, h) : { w: Math.round(w), h: Math.round(h) }; }; /* min / max on-screen size, defined in teacher.js */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   /* render text with \( \) and \[ \] math and \n line breaks */
@@ -953,11 +954,11 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
         var im2 = CI[Number(cm[2]) - 1], row = el('div', 'qb-figrow');
         row.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0';
         if (cm[1].trim()) { var tx = el('span', 'qb-figtxt'); renderRich(tx, cm[1], null); row.appendChild(tx); }
-        if (im2 && im2.svg) { var ii = el('img', 'qb-fig'); ii.alt = 'Figure'; ii.width = Math.round(im2.w * FIGZ); ii.height = Math.round(im2.h * FIGZ); ii.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(im2.svg); row.appendChild(ii); }
+        if (im2 && im2.svg) { var ii = el('img', 'qb-fig'); ii.alt = 'Figure'; var iz = FSZ(im2.w * FIGZ, im2.h * FIGZ); ii.width = iz.w; ii.height = iz.h; ii.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(im2.svg); row.appendChild(ii); }
         target.appendChild(row); prevRow = true; return;
       }
       if (line.trim() === '{{figure}}') {
-        if (fig && fig.svg) { var im = el('img', 'qb-fig'); im.alt = 'Figure'; im.width = Math.round(fig.w * FIGZ); im.height = Math.round(fig.h * FIGZ); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fig.svg); target.appendChild(im); }
+        if (fig && fig.svg) { var im = el('img', 'qb-fig'); im.alt = 'Figure'; var fz = FSZ(fig.w * FIGZ, fig.h * FIGZ); im.width = fz.w; im.height = fz.h; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fig.svg); target.appendChild(im); }
         return;
       }
       if (i && !line.trim()) return; /* a blank line in the text never makes an empty gap */

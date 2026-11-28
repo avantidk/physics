@@ -97,8 +97,9 @@ function inline(parent, text) {
   if (last < text.length) parent.append(text.slice(last));
   return parent;
 }
+const FZ = f => window.__figSz ? window.__figSz(f.w * 1.25, f.h * 1.25) : { w: Math.round(f.w * 1.25), h: Math.round(f.h * 1.25) };
 function figImg(f) {
-  return h('img', { class: 'qz-fig', alt: 'Diagram for this question', draggable: 'false', width: Math.round(f.w * 1.25), height: Math.round(f.h * 1.25), src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(f.svg) });
+  return h('img', { class: 'qz-fig', alt: 'Diagram for this question', draggable: 'false', width: FZ(f).w, height: FZ(f).h, src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(f.svg) });
 }
 function stemNode(q, fg) {
   const box = h('div', { class: 'qz-stem' });
