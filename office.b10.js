@@ -437,7 +437,9 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
     return idx.map(k => [k]);
   }
   const card = (s, x, y, w, h, color) => s.addShape(pptx.ShapeType.roundRect, { x, y, w, h, fill: { color }, line: { type: 'none' }, rectRadius: 0.1 });
-  const blank = () => { const b = pptx.addSlide(); b.background = { color: BLACK }; };
+  /* the slide after each question: empty, except that it carries the answer (same spot where the question slide used to show it) */
+  const ansBox = (sl, q) => sl.addText([{ text: 'Ans: ', options: { bold: true, fontFace: FB, fontSize: 16, color: GRAYC } }].concat(runs(ansText(q), { fontFace: FB, fontSize: 16, color: GRAYC }, GRAYC)), { x: 0.5, y: 6.6, w: 6, h: 0.5, valign: 'middle', margin: 0 });
+  const blank = q => { const b = pptx.addSlide(); b.background = { color: BLACK }; if (q) ansBox(b, q); };
   const yrs = Object.keys(d.years).map(Number).sort((a, b) => a - b);
   const chNum = d.cc ? d.cc.replace(/^[A-Za-z]+/, '') : '';
   const clLabel = d.clLabel || 'CLASS ' + d.cl, chLabel = d.chLabel || 'CHAPTER ' + chNum, kindLabel = d.kindLabel || (d.bucketName + ' PYQs');
@@ -590,9 +592,8 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
         if (fb) s.addImage(Object.assign({ data: H.figs[q.i].dataUrl }, fb));
         if (TB.length) addTables(s, TB, 8.9, TOP + (fb ? fb.h + 0.3 : 0), 4.0, 7.1, { face: FQ, color: WHITE, line: '9CAFAE', fill: '262626', center: true });
       }
-      if (pi === P.length - 1) s.addText([{ text: 'Ans: ', options: { bold: true, fontFace: FB, fontSize: 16, color: GRAYC } }].concat(runs(ansText(q), { fontFace: FB, fontSize: 16, color: GRAYC }, GRAYC)), { x: 0.5, y: 6.6, w: 6, h: 0.5, valign: 'middle', margin: 0 });
     });
-    blank();
+    blank(q);
   });
   /* answer key (d.key): question number + answer, numbered 1, 2, 3 ... as the slides run, a heading for each topic when there are several; before the explanations */
   if (d.key && d.qs.length) {
