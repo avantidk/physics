@@ -54,7 +54,7 @@ function exitFs() { try { if (isFs()) (document.exitFullscreen || document.webki
 let DP = null, D = null, FIGP = null, KP = null, FGS = {};
 function getJson(u) {
   let t = 0;
-  const go = () => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); }).catch(e => { if (++t > 2) throw e; return new Promise(r => setTimeout(r, 700 * t)).then(go); });
+  const go = () => fetch(u + (/\.json$/.test(u) ? '?v=' + (window.__SITE_VER || '') : '')).then(r => { if (!r.ok) throw new Error(u); return r.json(); }).catch(e => { if (++t > 2) throw e; return new Promise(r => setTimeout(r, 700 * t)).then(go); });
   return go();
 }
 function loadData() {

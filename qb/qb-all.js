@@ -55,7 +55,7 @@ window.__qbG = (function () {
   window.__qbStart = async function () {
     try { var bl = document.querySelector('.qb-build'), fv = document.getElementById('appFootVer'); if (bl) { bl.style.display = 'none'; } } catch (e) { /* label only */ }
     var pre = window.__qbPre || {}, pd = pre.data || {};
-    var get = function (n) { return pd[n] || fetch('qb/data/' + n + '.json').then(function (r) { if (!r.ok) throw new Error(n); return r.json(); }); };
+    var get = function (n) { return pd[n] || fetch('qb/data/' + n + '.json?v=' + (window.__SITE_VER || '')).then(function (r) { if (!r.ok) throw new Error(n); return r.json(); }); };
     var small = await Promise.all([get('topics'), get('chapters')]);
     D.topics = mk('ok', small[0]); D.chapters = mk('ok', small[1]);
     /* the big files are retried (fresh request, growing pause) so a dropped phone connection cannot leave the first-screen 50 cards stuck */
@@ -829,7 +829,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   var SOLM = null, SOLP = null;
   function loadSol() {
     if (SOLM) return Promise.resolve(SOLM);
-    if (!SOLP) SOLP = fetch('qb/data/sol.json').then(function (r) { if (!r.ok) throw new Error('sol'); return r.json(); }).then(function (m) { SOLM = m; return m; }).catch(function () { SOLP = null; return {}; });
+    if (!SOLP) SOLP = fetch('qb/data/sol.json?v=' + (window.__SITE_VER || '')).then(function (r) { if (!r.ok) throw new Error('sol'); return r.json(); }).then(function (m) { SOLM = m; return m; }).catch(function () { SOLP = null; return {}; });
     return SOLP;
   }
   var PER_PAGE = 20, page = 0, lastKey = null;
@@ -865,7 +865,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     if (figStarted || FIGS) return;
     if (Date.now() < figNext) return;
     figStarted = true; clearTimeout(figTimer);
-    var load = window.__getFigs ? window.__getFigs() : fetch('qb/data/figures.json' + (figTries ? '?r=' + Date.now() : '')).then(function (r) { if (!r.ok) throw new Error('figures'); return r.json(); });
+    var load = window.__getFigs ? window.__getFigs() : fetch('qb/data/figures.json?v=' + (window.__SITE_VER || '') + (figTries ? '&r=' + Date.now() : '')).then(function (r) { if (!r.ok) throw new Error('figures'); return r.json(); });
     figReady = Promise.resolve(load).then(function (f) { figStarted = false; attachFigures(f); }).catch(function () {
       figStarted = false; figTries++;
       var wait = Math.min(60000, 2000 * Math.pow(2, figTries - 1)); figNext = Date.now() + wait;

@@ -2,7 +2,8 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '29';   /* website version: matches the published version number */
+const SITE_VERSION = '30';   /* website version: matches the published version number */
+window.__SITE_VER = SITE_VERSION;   /* data files are requested with ?v=<version>, so a new version never shows old cached questions */
 const SHEET_W = 794, SHEET_H = 1123, PAD_X = 36, COL_GAP = 22;
 const MAX_FS = 15, MAN_MIN = 13.5, AUTO_MIN = 13.5;
 const CDN = {
@@ -783,7 +784,7 @@ function pdfPages(T, r) {
 }
 /* ---------- chapter PowerPoint (PYQ ChapterWise PDF tab) ---------- */
 let PYQMETA = null;
-function pyqMeta() { return PYQMETA || (PYQMETA = fetch('qb/data/pyq.json').then(r => r.json()).then(list => { const m = {}; list.forEach(x => { m[x.id] = x; }); return m; }).catch(() => ({}))); }
+function pyqMeta() { return PYQMETA || (PYQMETA = fetch('qb/data/pyq.json?v=' + SITE_VERSION).then(r => r.json()).then(list => { const m = {}; list.forEach(x => { m[x.id] = x; }); return m; }).catch(() => ({}))); }
 async function cwPptxData(r) {
   const P = PDFT.cw, bucket = P.bucket, cc = r.k, c = CHMAP.get(cc), pc = PYQT[cc];
   const years = {}; pyqOf(bucket).filter(q => q.cc === cc && q.y).forEach(q => { years[q.y] = (years[q.y] || 0) + 1; });
@@ -815,7 +816,7 @@ const QBJ = {};
 function qbJson(n) {
   if (!QBJ[n]) {
     const pre = window.__qbPre && window.__qbPre.data && window.__qbPre.data[n];
-    const direct = () => fetch('qb/data/' + n + '.json').then(r => { if (!r.ok) throw new Error(n); return r.json(); });
+    const direct = () => fetch('qb/data/' + n + '.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error(n); return r.json(); });
     QBJ[n] = (pre ? Promise.resolve(pre).catch(direct) : direct()).catch(e => { delete QBJ[n]; throw e; });
   }
   return QBJ[n];
@@ -834,13 +835,13 @@ function qbCompact(r, withKcet) {
 /* pictures are in qb/data/figures.json (not inside pyq.json / nonpyq.json); loaded once, shared with the Question Bank */
 let figP = null;
 window.__getFigs = function () {
-  if (!figP) figP = fetch('qb/data/figures.json').then(r => { if (!r.ok) throw new Error('figures'); return r.json(); }).catch(e => { figP = null; throw e; });
+  if (!figP) figP = fetch('qb/data/figures.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('figures'); return r.json(); }).catch(e => { figP = null; throw e; });
   return figP;
 };
 let bankP = null;
 function loadBank() {
   if (window.__BANK) return Promise.resolve(window.__BANK);
-  if (!bankP) bankP = Promise.all([fetch('bank-meta.json').then(r => { if (!r.ok) throw new Error('bank-meta'); return r.json(); }), qbJson('pyq'), qbJson('nonpyq'), window.__getFigs().catch(() => ({}))]).then(([meta, py, np, figs]) => {
+  if (!bankP) bankP = Promise.all([fetch('bank-meta.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('bank-meta'); return r.json(); }), qbJson('pyq'), qbJson('nonpyq'), window.__getFigs().catch(() => ({}))]).then(([meta, py, np, figs]) => {
     const qs = []; py.concat(np).forEach(r => { if (figs && figs[r.id] && !r.figure) r.figure = figs[r.id]; const q = qbCompact(r); if (q) qs.push(q); });
     return { chapters: meta.chapters, syl: meta.syl, qs };
   }).catch(e => { bankP = null; throw e; });
@@ -1130,7 +1131,7 @@ async function doExport(kind, p0) {
 }
 /* Explanation toggle: full solutions come from qb/data/sol.json, shown after the answer key on their own pages */
 let SOLT = null;
-function loadSolsT() { if (!SOLT) SOLT = fetch('qb/data/sol.json').then(r => { if (!r.ok) throw new Error('sol'); return r.json(); }).catch(() => { SOLT = null; return {}; }); return SOLT; }
+function loadSolsT() { if (!SOLT) SOLT = fetch('qb/data/sol.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('sol'); return r.json(); }).catch(() => { SOLT = null; return {}; }); return SOLT; }
 async function explItems(pages) {
   const m = await loadSolsT(), out = [];
   pages.forEach(p => { const lab = String(p.badge || p.title).replace(/\s*\u00b7\s*Page \d+ of \d+$/, ''); p.qs.forEach((q, i) => { const sv = m[q.i]; if (!sv) return; const t = typeof sv === 'string' ? sv : sv.t; if (!t || !String(t).trim()) return; out.push({ n: i + 1 + (p.start || 0), lab, text: String(t), f: typeof sv === 'string' ? null : (sv.f || null) }); }); });
@@ -1378,8 +1379,8 @@ async function qbInit() {
   const host = $('#viewQb'); host.textContent = ''; host.append(h('div', { class: 'qbload' }, h('div', { class: 'spin' }), h('p', { text: 'Loading the question bank\u2026' })));
   try {
     const pre = window.__qbPre || {};
-    const html = await (pre.html || fetch('qb/qb.html').then(r => r.text()));
-    const js = await (pre.js || fetch('qb/qb-all.js').then(r => r.text()));
+    const html = await (pre.html || fetch('qb/qb.html?v=' + SITE_VERSION).then(r => r.text()));
+    const js = await (pre.js || fetch('qb/qb-all.js?v=' + SITE_VERSION).then(r => r.text()));
     await Promise.all([document.getElementById('kcss') ? null : fetch('katex.css').then(r => r.text()).then(c => { if (!document.getElementById('kcss')) { const st = h('style', { text: c }); st.id = 'kcss'; document.head.append(st); } }), loadScript(CDN.katex)]).catch(() => {});
     host.innerHTML = '<div id="dash-root">' + html + '</div>';
     const sc = document.createElement('script'); sc.textContent = js; document.head.append(sc);

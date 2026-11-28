@@ -26,7 +26,7 @@ function loadScript(src) { return new Promise((res, rej) => { const s = document
 async function start() {
   const a = document.getElementById('app');
   try {
-    const code = await fetch('teacher.js').then(r => { if (!r.ok) throw new Error('teacher'); return r.text(); });
+    const code = await fetch('teacher.js', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('teacher'); return r.text(); });
     const s = document.createElement('script'); s.textContent = code; document.head.append(s);
     if (!window.AvantiTeacher) throw new Error('teacher');
   } catch (e) { a.innerHTML = '<div style="padding:48px 16px;text-align:center;font-family:system-ui,sans-serif;color:#fff"><p>The site could not load. Please refresh the page.</p></div>'; return; }
