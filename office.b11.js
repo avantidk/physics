@@ -439,7 +439,26 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
   const card = (s, x, y, w, h, color) => s.addShape(pptx.ShapeType.roundRect, { x, y, w, h, fill: { color }, line: { type: 'none' }, rectRadius: 0.1 });
   /* the slide after each question: empty, except that it carries the answer (same spot where the question slide used to show it) */
   const ansBox = (sl, q) => sl.addText([{ text: 'Ans: ', options: { bold: true, fontFace: FB, fontSize: 16, color: GRAYC } }].concat(runs(ansText(q), { fontFace: FB, fontSize: 16, color: GRAYC }, GRAYC)), { x: 0.5, y: 6.6, w: 6, h: 0.5, valign: 'middle', margin: 0 });
-  const blank = q => { const b = pptx.addSlide(); b.background = { color: BLACK }; if (q) ansBox(b, q); };
+  const blank = (q, n) => {
+    if (q && q.ms && q.ms.length) { schemeSlides(q, n); return; }   /* theory: the official mark scheme, over as many slides as it needs */
+    const b = pptx.addSlide(); b.background = { color: BLACK }; if (q) ansBox(b, q);
+  };
+  function schemeSlides(q, n) {
+    const FS = 14, W = 12.3, rowsH = q.ms.map(rw => textH('(' + rw[0] + ')  [' + rw[1] + ']  ' + rw[2], FS, W - 0.3) + 0.14), MAXH = 5.9;
+    let k = 0, page = 0;
+    while (k < q.ms.length) {
+      let used = 0; const from = k;
+      while (k < q.ms.length && (used + rowsH[k] <= MAXH || k === from)) { used += rowsH[k]; k++; }
+      const s = pptx.addSlide(); s.background = { color: BLACK }; page++;
+      s.addText('Q' + n + '  \u00b7  Mark scheme' + (q.mk ? ' (' + q.mk + ' marks)' : '') + (page > 1 ? ' (contd.)' : ''), { x: 0.5, y: 0.3, w: 12.3, h: 0.6, fontFace: FB, bold: true, fontSize: 20, color: CORAL });
+      const flat = [];
+      q.ms.slice(from, k).forEach((rw, j, arr) => {
+        const pr = [{ text: rw[0] + '  ', options: { bold: true, fontFace: FB, fontSize: FS, color: TEAL } }, { text: '[' + rw[1] + ']  ', options: { fontFace: FB, fontSize: FS, color: GRAYC } }].concat(runs(rw[2], { fontFace: FQ, fontSize: FS, color: WHITE }, WHITE));
+        pr.forEach((x, jj) => { const o = Object.assign({}, x.options); if (jj === pr.length - 1 && j < arr.length - 1) o.breakLine = true; o.paraSpaceAfter = 8; flat.push({ text: x.text, options: o }); });
+      });
+      s.addText(flat, { x: 0.5, y: 1.0, w: W, h: MAXH + 0.2, valign: 'top', margin: 0 });
+    }
+  }
   const yrs = Object.keys(d.years).map(Number).sort((a, b) => a - b);
   const chNum = d.cc ? d.cc.replace(/^[A-Za-z]+/, '') : '';
   const clLabel = d.clLabel || 'CLASS ' + d.cl, chLabel = d.chLabel || 'CHAPTER ' + chNum, kindLabel = d.kindLabel || (d.bucketName + ' PYQs');
@@ -530,7 +549,7 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
     const when = [date || (q.y ? String(q.y) : 'Year not printed'), shift].filter(Boolean).join(' · ');
     const head = contd => {
       const s = pptx.addSlide(); s.background = { color: BLACK };
-      const pillText = (practice ? exam[0] : q._lab ? q._lab : exam[0] + ' · ' + when) + (contd ? ' · contd.' : ''), pillW = Math.min(8.2, 0.5 + pillText.length * 0.135);
+      const pillText = (practice ? exam[0] : q._lab ? q._lab : exam[0] + ' · ' + when) + (q.mk ? ' · ' + q.mk + ' marks' : '') + (contd ? ' · contd.' : ''), pillW = Math.min(8.2, 0.5 + pillText.length * 0.135);
       s.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 0.3, w: 1.05, h: 0.42, fill: { type: 'none' }, line: { color: CORAL, width: 2 }, rectRadius: 0.1 });
       s.addText('Ques', { x: 0.5, y: 0.3, w: 1.05, h: 0.42, fontFace: FH, bold: true, fontSize: 20, color: WHITE, align: 'center', valign: 'middle', margin: 0 });
       s.addShape(pptx.ShapeType.roundRect, { x: 1.7, y: 0.3, w: pillW, h: 0.42, fill: { type: 'none' }, line: { color: exam[1], width: 1.25 }, rectRadius: 0.21 });
@@ -545,7 +564,9 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
       if (!d.noTopic && tpX < 12.6) s.addText(q._t || '', { x: tpX, y: 0.3, w: 12.83 - tpX, h: 0.5, fontFace: FB, bold: true, fontSize: 14, color: YEL, align: 'right', valign: 'middle', fit: 'shrink' });
       return s;
     };
-    const hasFig = q.f && H.figs && H.figs[q.i], blockX = 61 / 72, fullW = 924 / 72 - blockX, blockW = (hasFig || TB.length ? 8.4 : 924 / 72) - blockX, TOP = 68 / 72;
+    const hasFig = q.f && H.figs && H.figs[q.i], FGS = [], SUBJ = q.t === 'Subjective' && !!hasFig;
+    if (hasFig) { FGS.push(H.figs[q.i]); for (let k = 2; H.figs[q.i + '#' + k]; k++) FGS.push(H.figs[q.i + '#' + k]); }
+    const blockX = 61 / 72, fullW = 924 / 72 - blockX, blockW = (hasFig || TB.length ? 8.4 : 924 / 72) - blockX, TOP = 68 / 72;
     /* list labels in the stem ((I), (II), (1), (2) ...) start their own line, like a list; maths is left alone */
     const QT = q.q.split(/(\\\([\s\S]*?\\\))/).map((seg, i) => i % 2 ? seg : seg.replace(/\s*(\((?:I{1,3}|IV|V|VI)\)|\([1-9]\))(?=\s)/g, (m, lab, off) => (off === 0 && i === 0) ? m : '\n' + lab)).join('').replace(/\s*\{\{figure\}\}\s*/g, '\n').replace(/^\n+|\n+$/g, '');
     const mtc = MP(q.q), HINT = '   (one or more options correct)';
@@ -558,6 +579,9 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
         if (mtc.pre) out.push({ t: mtc.pre, pre: true, gap: 0.15 });
         const hH = textH(mtc.head[0] + ' ' + mtc.head[1], fsT, colW - 0.25) + 0.16, nT = Math.max(mtc.left.length, mtc.right.length);
         for (let r = 0; r < nT; r++) out.push({ row: [mtc.left[r], mtc.right[r]], h: Math.max(textH(mtc.left[r] || ' ', fsT, colW - 0.25), textH(mtc.right[r] || ' ', fsT, colW - 0.25)) + 0.16, after: r === nT - 1 ? 0.15 : 0, hh: hH, fsT });
+      } else if (SUBJ) {   /* theory: the text is cut where each figure belongs, so a figure sits on the slide of the line that refers to it */
+        const fixSeg = t => t.split(/(\\\([\s\S]*?\\\))/).map((seg, i) => i % 2 ? seg : seg).join('').replace(/^\n+|\n+$/g, '');
+        String(q.q).split(/\s*\{\{figure\}\}\s*/).forEach((t, k) => { t = fixSeg(t); if (t.trim() || k) out.push({ t: t.trim() ? t : ' ', stem: true, gap: GAPQ, figAfter: k < FGS.length ? k : undefined }); });
       } else out.push({ t: QT, stem: true, gap: GAPQ });
       (q.o || []).forEach((o, k) => out.push({ t: o, k, gap: GAPQ }));
       return out;
@@ -587,17 +611,21 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
         const hh = ps.reduce((a, b) => a + b.hgt, 0);
         s.addText(flat, { x: blockX, y, w, h: hh - ps[ps.length - 1].gap + 0.1, valign: 'top', margin: 0 }); y += hh;
       }
-      if (!pi) {
-        const fb = hasFig ? figFit(H.figs[q.i], 9.1, TOP, 3.7, TB.length ? 3.6 : 7.1 - TOP) : null;   /* capped so it stays on the slide (and leaves room for a table under it) */
-        if (fb) s.addImage(Object.assign({ data: H.figs[q.i].dataUrl }, fb));
-        if (TB.length) addTables(s, TB, 8.9, TOP + (fb ? fb.h + 0.3 : 0), 4.0, 7.1, { face: FQ, color: WHITE, line: '9CAFAE', fill: '262626', center: true });
+      {
+        /* figures on the right: theory questions show those that belong to this slide (stacked), others the first figure on the first slide */
+        const pf = SUBJ ? pg.filter(b => b.figAfter !== undefined && b.last !== false).map(b => FGS[b.figAfter]).filter(Boolean) : (!pi && hasFig ? [FGS[0]] : []);
+        if (pf.length || (!pi && TB.length)) {
+          const availH = TB.length && !pi ? 3.6 : 7.1 - TOP, gF = 0.15, capH = (availH - (pf.length - 1) * gF) / Math.max(1, pf.length);   /* capped so it stays on the slide (and leaves room for a table under it) */
+          let fy = TOP; pf.forEach(f => { const fb = figFit(f, 9.1, fy, 3.7, capH); s.addImage(Object.assign({ data: f.dataUrl }, fb)); fy += fb.h + gF; });
+          if (!pi && TB.length) addTables(s, TB, 8.9, pf.length ? fy + 0.15 : TOP, 4.0, 7.1, { face: FQ, color: WHITE, line: '9CAFAE', fill: '262626', center: true });
+        }
       }
     });
-    blank(q);
+    blank(q, i + 1);
   });
   /* answer key (d.key): question number + answer, numbered 1, 2, 3 ... as the slides run, a heading for each topic when there are several; before the explanations */
-  if (d.key && d.qs.length) {
-    const fsK = 16, groups = []; d.qs.forEach((q, i) => { const g = groups[groups.length - 1], t = q._t || ''; if (g && g.t === t) g.items.push(i); else groups.push({ t, items: [i] }); });
+  if (d.key && d.qs.some(q => !(q.ms && q.ms.length))) {   /* theory questions have their own mark-scheme slides, so they are not in this grid */
+    const fsK = 16, groups = []; d.qs.forEach((q, i) => { if (q.ms && q.ms.length) return; const g = groups[groups.length - 1], t = q._t || ''; if (g && g.t === t) g.items.push(i); else groups.push({ t, items: [i] }); });
     const heads = groups.length > 1 && groups.some(g => g.t);
     const cellW = Math.min(12.33, Math.max(1.5, ...d.qs.map((q, i) => (String(i + 1).length + 1) * 0.6 * fsK / 72 + M().width(ansText(q)) * fsK / 72 + 0.35)));
     const cols = Math.max(1, Math.min(8, Math.floor((12.33 + 0.12) / (cellW + 0.12)))), cw = (12.33 - (cols - 1) * 0.12) / cols, RH = 0.46, HH = 0.42, Y0 = 1.45, YMAX = 7.1;

@@ -27993,5 +27993,460 @@
   "topic_code": "",
   "topic": "",
   "sort_date": "2022-10-01"
+ },
+ {
+  "id": "0625/41/M/J/25-1",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 1,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P2",
+  "chapter": "Describing motion",
+  "difficulty": "L2",
+  "question": "(a) Circle the vector quantities in the list. [1]\nacceleration mass speed time velocity\n(b) Fig. 1.1 shows the speed–time graph for a train travelling from station A to station B.\n{{figure}}\n(i) State the maximum speed of the train. [1]\n(ii) Describe the motion of the train between station A and station B. [2]\n(iii) Calculate the distance between station A and station B. [3]\n(iv) On a different day, the train takes 650 s to travel between station A and station B. Suggest one change to the motion of the train that leads to this longer journey time. [1]",
+  "layout": "(a) Circle the vector quantities in the list. [1]\nacceleration mass speed time velocity\n(b) Fig. 1.1 shows the speed–time graph for a train travelling from station A to station B.\n{{figure}}\n(i) State the maximum speed of the train. [1]\nmaximum speed = .........................................................\n(ii) Describe the motion of the train between station A and station B. [2]\n{{ans:dots}}\n{{ans:dots}}\n(iii) Calculate the distance between station A and station B. [3]\n{{ans:dots}}\n{{ans:dots}}\ndistance = .........................................................\n(iv) On a different day, the train takes 650 s to travel between station A and station B. Suggest one change to the motion of the train that leads to this longer journey time. [1]\n{{ans:dots}}",
+  "marks": 8,
+  "scheme": [
+   [
+    "(a)",
+    "B1",
+    "(only) acceleration AND velocity circled"
+   ],
+   [
+    "(b)(i)",
+    "B1",
+    "56 m/s"
+   ],
+   [
+    "(b)(ii)",
+    "B1 + B1",
+    "accelerates OR speed increases AND (then) constant speed AND (then) decelerates OR speed decreases (B1); constant acceleration OR constant deceleration (B1)"
+   ],
+   [
+    "(b)(iii)",
+    "A3 (C1, C1)",
+    "26 000 m OR 26 km (A3). Compensatory: (distance = )area under the speed–time graph OR (distance = )average speed × time taken (C1); 0.5 × 80 × 56 AND 56 × 400 AND 0.5 × 50 × 56 OR \\(\\frac{\\mathrm{1}}{\\mathrm{2}}\\mathrm{\\ \\ \\times\\ \\ }\\mathrm{(}\\mathrm{400}\\mathrm{\\ +\\ }\\mathrm{530}\\mathrm{)}\\mathrm{\\ \\ \\times\\ \\ }\\mathrm{56}\\) (C1)"
+   ],
+   [
+    "(b)(iv)",
+    "B1",
+    "Any one from: lower/less acceleration; lower/less deceleration; lower maximum speed / lower average speed / lower constant speed"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-2",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 2,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P4",
+  "chapter": "Turning effects of forces",
+  "difficulty": "L1",
+  "question": "(a) A resultant force is applied to an object moving with a velocity v in a straight line.\n(i) State two different changes to the motion that the resultant force may cause. [2]\n(ii) State one other way that forces may change a stationary object. [1]\n(b) Describe how a uniform metre ruler, a pivot and a selection of masses can be used to demonstrate that there is no resultant moment on an object in equilibrium. You may include a labelled diagram in your answer. [4]",
+  "layout": "(a) A resultant force is applied to an object moving with a velocity v in a straight line.\n(i) State two different changes to the motion that the resultant force may cause. [2]\n1 ........................................................................................................................................\n2 ........................................................................................................................................\n(ii) State one other way that forces may change a stationary object. [1]\n{{ans:dots}}\n(b) Describe how a uniform metre ruler, a pivot and a selection of masses can be used to demonstrate that there is no resultant moment on an object in equilibrium. You may include a labelled diagram in your answer. [4]\n{{ans:gap:1120}}\n{{ans:dots}}\n{{ans:dots}}\n{{ans:dots}}\n{{ans:dots}}",
+  "marks": 7,
+  "scheme": [
+   [
+    "(a)(i)",
+    "B1 + B1",
+    "direction (changes) (B1); any one from: magnitude of the velocity (changes), speed (changes), (there is) acceleration (B1)"
+   ],
+   [
+    "(a)(ii)",
+    "B1",
+    "Any one from: (change) size; (change) shape"
+   ],
+   [
+    "(b)",
+    "B4",
+    "1. place (the centre of) the metre ruler on the pivot (owtte) OR labelled diagram showing metre ruler on a pivot (B1); 2. add mass on one side (of pivot) and then add mass on other side to balance the ruler (owtte) (B1); 3. (moment = )force × perpendicular distance (from pivot) (B1); 4. sum of clockwise moments = sum of anticlockwise moments (when in equilibrium) (B1)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-3",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 3,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P6",
+  "chapter": "Energy stores and transfers",
+  "difficulty": "L1",
+  "question": "Fig. 3.1 shows a side view of part of a concrete track at a skateboard park.\n{{figure}}\n(a) A skateboarder is initially at rest at point A. The skateboarder then travels through point B and comes to rest at point C. Describe the transfer of energy as the skateboarder travels from A to B to C along the concrete track. [2]\n(b)\n(i) B is at ground level and C is at 2.8 m above ground level. The mass of the skateboarder is 65 kg. Calculate the work done on the skateboarder as she travels from B to C. [2]\n(ii) The skateboarder falls off the skateboard at B. She hits the track and comes to rest after a few milliseconds. State the equation that defines the force F with which the skateboarder hits the track. State the meaning of any symbols you use. [2]",
+  "layout": "Fig. 3.1 shows a side view of part of a concrete track at a skateboard park.\n{{figure}}\n(a) A skateboarder is initially at rest at point A. The skateboarder then travels through point B and comes to rest at point C. Describe the transfer of energy as the skateboarder travels from A to B to C along the concrete track. [2]\n{{ans:dots}}\n{{ans:dots}}\n(b)\n(i) B is at ground level and C is at 2.8 m above ground level. The mass of the skateboarder is 65 kg. Calculate the work done on the skateboarder as she travels from B to C. [2]\n{{ans:dots}}\nwork done = .........................................................\n(ii) The skateboarder falls off the skateboard at B. She hits the track and comes to rest after a few milliseconds. State the equation that defines the force F with which the skateboarder hits the track. State the meaning of any symbols you use. [2]\n{{ans:dots}}\n{{ans:dots}}",
+  "marks": 6,
+  "scheme": [
+   [
+    "(a)",
+    "B1 + B1",
+    "gravitational potential to kinetic to gravitational potential (B1); to thermal (store) OR to internal (store) (B1)"
+   ],
+   [
+    "(b)(i)",
+    "A2 (C1)",
+    "1800 J (A2). Compensatory: W = Fd OR W = 65 × 9.8 × 2.8 (C1)"
+   ],
+   [
+    "(b)(ii)",
+    "A2 (C1)",
+    "F = Δp ÷ (Δ)t AND Δp is change in momentum, (Δ)t is time (taken) OR F = Δ(mv) ÷ (Δ)t with symbols defined OR force = rate of change in momentum OR force = change in momentum ÷ time (taken) (A2). Compensatory: F = Δp ÷ (Δ)t OR F = Δ(mv) ÷ (Δ)t OR F = I ÷ (Δ)t (C1)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-4",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 4,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P11",
+  "chapter": "Thermal energy transfers",
+  "difficulty": "L2",
+  "question": "Fig. 4.1 shows a heater used to warm the air in a room.\n{{figure}}\n(a)\n(i) State the main method of thermal energy transfer throughout the air in the room. [1]\n(ii) Explain how the heater warms all the air in the room. [3]\n(b) The power of the heater is 2.0 kW when it is connected to the mains supply with an e.m.f. of 230 V.\n(i) Show that the current in the heater is approximately 8.7 A. [2]\n(ii) The plug connecting the heater to the mains supply is fitted with a fuse. Fuse ratings of 3 A, 5 A, 10 A and 13 A are available. State which fuse is used. Explain your answer. [2]",
+  "layout": "Fig. 4.1 shows a heater used to warm the air in a room.\n{{figure}}\n(a)\n(i) State the main method of thermal energy transfer throughout the air in the room. [1]\n{{ans:dots}}\n(ii) Explain how the heater warms all the air in the room. [3]\n{{ans:dots}}\n{{ans:dots}}\n{{ans:dots}}\n(b) The power of the heater is 2.0 kW when it is connected to the mains supply with an e.m.f. of 230 V.\n(i) Show that the current in the heater is approximately 8.7 A. [2]\n{{ans:dots}}\n{{ans:dots}}\n(ii) The plug connecting the heater to the mains supply is fitted with a fuse. Fuse ratings of 3 A, 5 A, 10 A and 13 A are available. State which fuse is used. Explain your answer. [2]\nfuse = .........................................................\nexplanation ........................................................................................................................\n{{ans:dots}}",
+  "marks": 8,
+  "scheme": [
+   [
+    "(a)(i)",
+    "B1",
+    "convection"
+   ],
+   [
+    "(a)(ii)",
+    "B3",
+    "warm air rises OR less dense air rises (B1); warm air is less dense (than cool air) (ORA) (B1); any one from: cold air replaces warm air, cold air falls and the process repeats (owtte), there is a convection current (owtte) (B1)"
+   ],
+   [
+    "(b)(i)",
+    "B1 + B1",
+    "P = IV OR I = P ÷ V (B1); 2.0 kW = 2000 W OR 2000 ÷ 230 (B1)"
+   ],
+   [
+    "(b)(ii)",
+    "A2 (C1)",
+    "10 A AND any one from: smaller fuse melts in normal use; smaller fuse stops heater working; larger fuse allows too much current without melting / may not melt before circuit is damaged; fuse rating must be higher than normal current; fuse will melt if current goes too high (A2). Compensatory: 10 A only, OR 13 A with valid fuse-rating reason (C1)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-5",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 5,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P13",
+  "chapter": "Light",
+  "difficulty": "L3",
+  "question": "A ray of light is incident on a soap film. Fig. 5.1 shows a magnified image of a small part of the soap film. The ray of light is refracted as it enters the soap film.\n{{figure}}\nThe refractive index of the soap film is 1.28.\n(a) Define refractive index in terms of the speed of light. [1]\n(b)\n(i) Show that the angle of refraction as the light enters the soap film is approximately 43°. [2]\n(ii) On Fig. 5.1, carefully draw the refracted light ray in the soap film and label the angle of refraction. [2]\n(c) The ray of light is monochromatic red light with a wavelength of 680 nm in air.\n(i) Define monochromatic. [1]\n(ii) Calculate the frequency of the light. [3]",
+  "layout": "A ray of light is incident on a soap film. Fig. 5.1 shows a magnified image of a small part of the soap film. The ray of light is refracted as it enters the soap film.\n{{figure}}\nThe refractive index of the soap film is 1.28.\n(a) Define refractive index in terms of the speed of light. [1]\n{{ans:dots}}\n(b)\n(i) Show that the angle of refraction as the light enters the soap film is approximately 43°. [2]\n{{ans:dots}}\n{{ans:dots}}\n(ii) On Fig. 5.1, carefully draw the refracted light ray in the soap film and label the angle of refraction. [2]\n(c) The ray of light is monochromatic red light with a wavelength of 680 nm in air.\n(i) Define monochromatic. [1]\n{{ans:dots}}\n(ii) Calculate the frequency of the light. [3]\n{{ans:dots}}\n{{ans:dots}}\nfrequency = .........................................................",
+  "marks": 9,
+  "scheme": [
+   [
+    "(a)",
+    "B1",
+    "(refractive index is) the ratio of the speed of light in two different regions (owtte) OR \\(\\mathrm{refractive\\ index}\\mathrm{\\ =\\ }\\frac{\\mathrm{speed\\ of\\ light\\ in\\ air}}{\\mathrm{speed\\ of\\ light\\ in\\ (soap)\\ film}}\\)"
+   ],
+   [
+    "(b)(i)",
+    "B1 + B1",
+    "\\(\\mathit{n}\\mathrm{\\ =\\ }\\frac{\\mathrm{sin}\\mathit{i}}{\\mathrm{sin}\\mathit{r}}\\) OR \\(\\mathit{r}\\mathrm{\\ =\\ }{\\mathrm{sin}}^{\\mathrm{-}\\mathrm{1}}\\mathrm{(}\\frac{\\mathrm{sin}\\mathit{i}}{\\mathit{n}}\\mathrm{)}\\) OR \\(\\mathrm{1.28}\\mathrm{\\ =\\ }\\frac{\\mathrm{sin}\\mathrm{60}\\mathrm{^{\\circ}}}{\\mathrm{sin}\\mathit{r}}\\) (B1); i = 60° (B1)"
+   ],
+   [
+    "(b)(ii)",
+    "M1 + A1",
+    "normal drawn at the point incident ray meets film (M1); refracted ray drawn (refraction towards normal in film) and angle of refraction labelled (A1)"
+   ],
+   [
+    "(c)(i)",
+    "B1",
+    "(light of) a single frequency"
+   ],
+   [
+    "(c)(ii)",
+    "A3 (C1, C1)",
+    "\\(\\mathrm{4.4}\\mathrm{\\ \\ \\times\\ \\ }{\\mathrm{10}}^{\\mathrm{14}}\\mathrm{\\ Hz}\\) (A3). Compensatory: speed of light / e-m waves \\(\\mathrm{\\ \\approx\\ \\ }\\mathrm{3.0}\\mathrm{\\ \\ \\times\\ \\ }{\\mathrm{10}}^{\\mathrm{8}}\\mathrm{\\ m/s}\\) (in air) (C1); v = fλ OR \\(\\mathit{f}\\mathrm{\\ =\\ }\\mathrm{3.0}\\mathrm{\\ \\ \\times\\ \\ }{\\mathrm{10}}^{\\mathrm{8}}\\mathrm{\\ \\div\\ \\ }\\mathrm{(}\\mathrm{680}\\mathrm{\\ \\ \\times\\ \\ }{\\mathrm{10}}^{\\mathrm{-}\\mathrm{9}}\\mathrm{)}\\) (C1)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-6",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 6,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P16",
+  "chapter": "Magnetism",
+  "difficulty": "L1",
+  "question": "Fig. 6.1 shows a person using a magnetic window cleaner. The part on the outside of the window is attracted to the inside part through the glass window.\n{{figure}}\nEach part of the window cleaner contains two magnets. Fig. 6.2 shows the magnetic field between the parts of the window cleaner.\n{{figure}}\n(a) Glass is not a magnetic material. State the difference between magnetic and non-magnetic materials. [1]\n(b) Suggest a suitable material for the magnets in the window cleaner. Explain your answer. [1]\n(c) Label the poles of the magnets in Fig. 6.2. [1]\n(d) State how the field lines in Fig. 6.2 show different strengths of the magnetic field between the magnets. [1]",
+  "layout": "Fig. 6.1 shows a person using a magnetic window cleaner. The part on the outside of the window is attracted to the inside part through the glass window.\n{{figure}}\nEach part of the window cleaner contains two magnets. Fig. 6.2 shows the magnetic field between the parts of the window cleaner.\n{{figure}}\n(a) Glass is not a magnetic material. State the difference between magnetic and non-magnetic materials. [1]\n{{ans:dots}}\n(b) Suggest a suitable material for the magnets in the window cleaner. Explain your answer. [1]\n{{ans:dots}}\n(c) Label the poles of the magnets in Fig. 6.2. [1]\n(d) State how the field lines in Fig. 6.2 show different strengths of the magnetic field between the magnets. [1]\n{{ans:dots}}",
+  "marks": 4,
+  "scheme": [
+   [
+    "(a)",
+    "B1",
+    "Any one from: magnetic materials are attracted to magnets; non-magnetic materials are not attracted to magnets; magnetic materials experience a force in magnetic fields; non-magnetic materials do not experience a force in magnetic fields"
+   ],
+   [
+    "(b)",
+    "B1",
+    "steel as it stays magnetised OR steel makes a permanent magnet"
+   ],
+   [
+    "(c)",
+    "B1",
+    "N and S poles correctly labelled (field lines point from N to S)"
+   ],
+   [
+    "(d)",
+    "B1",
+    "field lines close(r) indicates strong(er) (magnetic) field (owtte, ORA)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-7",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 7,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P19",
+  "chapter": "Electric circuits",
+  "difficulty": "L3",
+  "question": "(a) Fig. 7.1 shows a sketch of the current–voltage graph for an electrical component.\n{{figure}}\n(i) Name the electrical component. Explain how you identified the component from the graph in Fig. 7.1. [2]\n(ii) Draw the circuit symbol for this component. [1]\n(b) Fig. 7.2 shows an electric circuit for two identical electric heaters, A and B, connected to a mains supply of 230 V.\n{{figure}}\n\\({\\mathit{S}}_{\\mathrm{1}}\\) is closed. \\({\\mathit{S}}_{\\mathrm{2}}\\) is open. The reading on the ammeter is 3.9 A.\n(i) Calculate the resistance of heater A. [2]\n(ii) Calculate the energy transferred by heater A in 5.0 minutes. [3]\n(iii) \\({\\mathit{S}}_{\\mathrm{1}}\\) remains closed and \\({\\mathit{S}}_{\\mathrm{2}}\\) is closed. Determine the reading on the ammeter. Show your working. [2]",
+  "layout": "(a) Fig. 7.1 shows a sketch of the current–voltage graph for an electrical component.\n{{figure}}\n(i) Name the electrical component. Explain how you identified the component from the graph in Fig. 7.1. [2]\nname .................................................................................................................................\nexplanation ........................................................................................................................\n(ii) Draw the circuit symbol for this component. [1]\n{{ans:gap:1600}}\n(b) Fig. 7.2 shows an electric circuit for two identical electric heaters, A and B, connected to a mains supply of 230 V.\n{{figure}}\n\\({\\mathit{S}}_{\\mathrm{1}}\\) is closed. \\({\\mathit{S}}_{\\mathrm{2}}\\) is open. The reading on the ammeter is 3.9 A.\n(i) Calculate the resistance of heater A. [2]\n{{ans:dots}}\nresistance = .........................................................\n(ii) Calculate the energy transferred by heater A in 5.0 minutes. [3]\n{{ans:dots}}\n{{ans:dots}}\nenergy = .........................................................\n(iii) \\({\\mathit{S}}_{\\mathrm{1}}\\) remains closed and \\({\\mathit{S}}_{\\mathrm{2}}\\) is closed. Determine the reading on the ammeter. Show your working. [2]\n{{ans:dots}}\nammeter reading = .........................................................",
+  "marks": 10,
+  "scheme": [
+   [
+    "(a)(i)",
+    "B1 + B1",
+    "diode (B1); there is only a current (in diode) when the voltage is increased in one direction (owtte) OR only a current in one direction (B1)"
+   ],
+   [
+    "(a)(ii)",
+    "B1",
+    "Standard diode circuit symbol (triangle pointing in direction of conventional current with vertical bar at apex)"
+   ],
+   [
+    "(b)(i)",
+    "A2 (C1)",
+    "59 Ω (A2). Compensatory: V = IR OR R = V ÷ I OR R = 230 ÷ 3.9 (C1)"
+   ],
+   [
+    "(b)(ii)",
+    "A3 (C1, C1)",
+    "270 000 J OR \\(\\mathrm{2.7}\\mathrm{\\ \\ \\times\\ \\ }{\\mathrm{10}}^{\\mathrm{5}}\\mathrm{\\ J}\\) (A3). Compensatory: E = IVt (C1); t = 5 × 60 seen (C1)"
+   ],
+   [
+    "(b)(iii)",
+    "B1 + B1",
+    "7.8 A (B1); any one from: identical heaters (each with p.d. of 230 V) so 3.9 A in each branch, \\(\\mathit{I}\\mathrm{\\ =\\ }{\\mathit{I}}_{\\mathrm{1}}\\mathrm{\\ +\\ }{\\mathit{I}}_{\\mathrm{2}}\\), \\(\\frac{\\mathrm{1}}{\\mathit{R}}\\mathrm{\\ =\\ }\\frac{\\mathrm{1}}{{\\mathit{R}}_{\\mathrm{1}}}\\mathrm{\\ +\\ }\\frac{\\mathrm{1}}{{\\mathit{R}}_{\\mathrm{2}}}\\) in any form (B1)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-8",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 8,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P21",
+  "chapter": "Electromagnetic induction",
+  "difficulty": "L3",
+  "question": "Fig. 8.1 shows a diagram of part of a simple a.c. generator.\n{{figure}}\n(a)\n(i) Identify components A and B in Fig. 8.1. [2]\n(ii) Component C is made of soft iron. Describe the effect of this component on the generator. [1]\n(b) The coil of the generator rotates at a constant speed of two complete revolutions per second. Sketch a graph of the e.m.f. generated against time on the axes in Fig. 8.2. The coil is in the position shown in Fig. 8.1 at time = 0. [3]\n{{figure}}\n(c) In power stations, transformers are used to step up the voltage of electricity generated before it is transmitted through cables over long distances.\n(i) Explain the advantages of transmitting electricity at high voltages. [2]\n(ii) A power station generates electricity at 25 000 V. A transformer steps up the voltage to 300 000 V. The primary coil of the step-up transformer has 450 turns. Calculate the number of turns \\({\\mathit{N}}_{\\mathit{s}}\\) on the secondary coil of the transformer. [2]",
+  "layout": "Fig. 8.1 shows a diagram of part of a simple a.c. generator.\n{{figure}}\n(a)\n(i) Identify components A and B in Fig. 8.1. [2]\nA ........................................................................................................................................\nB ........................................................................................................................................\n(ii) Component C is made of soft iron. Describe the effect of this component on the generator. [1]\n{{ans:dots}}\n(b) The coil of the generator rotates at a constant speed of two complete revolutions per second. Sketch a graph of the e.m.f. generated against time on the axes in Fig. 8.2. The coil is in the position shown in Fig. 8.1 at time = 0. [3]\n{{figure}}\n(c) In power stations, transformers are used to step up the voltage of electricity generated before it is transmitted through cables over long distances.\n(i) Explain the advantages of transmitting electricity at high voltages. [2]\n{{ans:dots}}\n{{ans:dots}}\n(ii) A power station generates electricity at 25 000 V. A transformer steps up the voltage to 300 000 V. The primary coil of the step-up transformer has 450 turns. Calculate the number of turns \\({\\mathit{N}}_{\\mathit{s}}\\) on the secondary coil of the transformer. [2]\n{{ans:dots}}\n\\({\\mathit{N}}_{\\mathit{s}}\\mathrm{\\ =\\ }\\) .........................................................",
+  "marks": 10,
+  "scheme": [
+   [
+    "(a)(i)",
+    "B1 + B1",
+    "A: (carbon) brushes (B1); B: slip rings (B1)"
+   ],
+   [
+    "(a)(ii)",
+    "B1",
+    "strengthens the magnetic field (of the magnet)"
+   ],
+   [
+    "(b)",
+    "B3",
+    "graph is sinusoidal with positive and negative e.m.f. (B1); graph shows minimum of one cycle completed in 0.5 s (B1); e.m.f. starts at a maximum at 0.00 s, curves to a minimum at 0.25 s and curves to maximum at 0.50 s (or inverted: minimum at 0.00 s, maximum at 0.25 s, minimum at 0.50 s) (B1)"
+   ],
+   [
+    "(c)(i)",
+    "A2 (C1)",
+    "Either: less power loss (for same power transmission) AND because \\(\\mathit{P}\\mathrm{\\ =\\ }{\\mathit{I}}^{\\mathrm{2}}\\mathit{R}\\); OR low current (for same power transmission) AND allows thinner / cheaper cables (A2). Compensatory: any one of those four points (C1)"
+   ],
+   [
+    "(c)(ii)",
+    "A2 (C1)",
+    "5400 (A2). Compensatory: \\(\\frac{{\\mathit{V}}_{\\mathit{p}}}{{\\mathit{V}}_{\\mathit{s}}}\\mathrm{\\ =\\ }\\frac{{\\mathit{N}}_{\\mathit{p}}}{{\\mathit{N}}_{\\mathit{s}}}\\) OR \\({\\mathit{N}}_{\\mathit{s}}\\mathrm{\\ =\\ }\\frac{{\\mathit{N}}_{\\mathit{p}}{\\mathit{V}}_{\\mathit{s}}}{{\\mathit{V}}_{\\mathit{p}}}\\) OR \\({\\mathit{N}}_{\\mathit{s}}\\mathrm{\\ =\\ }\\frac{\\mathrm{450}\\mathrm{\\ \\ \\times\\ \\ }\\mathrm{300} \\mathrm{000}}{\\mathrm{25} \\mathrm{000}}\\) (C1)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-9",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 9,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P23",
+  "chapter": "Radioactivity",
+  "difficulty": "L3",
+  "question": "Strontium-90 (\\({}_{\\mathrm{38}}^{\\mathrm{90}}{\\mathrm{Sr}}\\)) is a radioactive isotope that contains 38 protons and 52 neutrons. Strontium-90 decays to form an isotope of yttrium (Y) by emitting beta (β) particles.\n(a)\n(i) Suggest how the nucleus of a stable isotope of strontium differs from a nucleus of strontium-90. Explain your answer. [2]\n(ii) Complete the nuclide equation for the decay of strontium-90 to yttrium. [2]\n\\({}_{\\mathrm{38}}^{\\mathrm{90}}{\\mathrm{Sr}}\\mathrm{\\ \\rightarrow\\ \\ }{}_{\\mathrm{......}}^{\\mathrm{......}}{\\mathrm{Y}}\\mathrm{\\ +\\ }{}_{\\mathrm{......}}^{\\mathrm{......}}{\\mathit{\\beta\\ }}\\)\n(iii) Explain why scientists limit the amount of time they are exposed to radioactive strontium. [2]\n(b) Yttrium is also unstable. A scientist places a sample of yttrium near a radiation detector. Table 9.1 shows the count rate recorded by the detector as the sample decays.\nTable 9.1\n{{tbl:time/h\u001frecorded count rate/(counts/min)\u001e0\u001f68\u001e50\u001f49\u001e100\u001f38\u001e150\u001f32\u001e200\u001f26\u001e250\u001f24\u001e300\u001f20\u001e350\u001f21\u001e400\u001f20}}\nFig. 9.1 shows a graph of the count rate due to yttrium against time.\n{{figure}}\n(i) Use Fig. 9.1 to determine the half-life of yttrium. Show your working. [3]\n(ii) Explain the difference between the count rate in Table 9.1 and the count rate due to yttrium plotted on the graph in Fig. 9.1. [1]",
+  "layout": "Strontium-90 (\\({}_{\\mathrm{38}}^{\\mathrm{90}}{\\mathrm{Sr}}\\)) is a radioactive isotope that contains 38 protons and 52 neutrons. Strontium-90 decays to form an isotope of yttrium (Y) by emitting beta (β) particles.\n(a)\n(i) Suggest how the nucleus of a stable isotope of strontium differs from a nucleus of strontium-90. Explain your answer. [2]\nsuggestion .........................................................................................................................\nexplanation ........................................................................................................................\n(ii) Complete the nuclide equation for the decay of strontium-90 to yttrium. [2]\n\\({}_{\\mathrm{38}}^{\\mathrm{90}}{\\mathrm{Sr}}\\mathrm{\\ \\rightarrow\\ \\ }{}_{\\mathrm{......}}^{\\mathrm{......}}{\\mathrm{Y}}\\mathrm{\\ +\\ }{}_{\\mathrm{......}}^{\\mathrm{......}}{\\mathit{\\beta\\ }}\\)\n(iii) Explain why scientists limit the amount of time they are exposed to radioactive strontium. [2]\n{{ans:dots}}\n{{ans:dots}}\n(b) Yttrium is also unstable. A scientist places a sample of yttrium near a radiation detector. Table 9.1 shows the count rate recorded by the detector as the sample decays.\nTable 9.1\n{{tbl:time/h\u001frecorded count rate/(counts/min)\u001e0\u001f68\u001e50\u001f49\u001e100\u001f38\u001e150\u001f32\u001e200\u001f26\u001e250\u001f24\u001e300\u001f20\u001e350\u001f21\u001e400\u001f20}}\nFig. 9.1 shows a graph of the count rate due to yttrium against time.\n{{figure}}\n(i) Use Fig. 9.1 to determine the half-life of yttrium. Show your working. [3]\n{{ans:dots}}\n{{ans:dots}}\nhalf-life = ....................................................... h\n(ii) Explain the difference between the count rate in Table 9.1 and the count rate due to yttrium plotted on the graph in Fig. 9.1. [1]\n{{ans:dots}}",
+  "marks": 10,
+  "scheme": [
+   [
+    "(a)(i)",
+    "A2 (C1)",
+    "(stable isotope) has fewer neutrons AND radioactive isotopes (usually) have an excess of neutrons / are too heavy (A2). Compensatory: any one of those points (C1)"
+   ],
+   [
+    "(a)(ii)",
+    "B1 + B1",
+    "\\({}_{\\mathrm{39}}^{\\mathrm{90}}{\\mathrm{Y}}\\) (B1); \\({}_{\\mathrm{-}\\mathrm{1}}^{\\mathrm{0}}{\\mathit{\\beta\\ }}\\) (B1)"
+   ],
+   [
+    "(a)(iii)",
+    "A2 (C1)",
+    "ionising radiation is harmful (to humans) OR beta particles are ionising and harmful (to humans) (A2). Compensatory: radiation/beta particles are harmful, OR beta particles ionise (C1)"
+   ],
+   [
+    "(b)(i)",
+    "A3 (C1, C1)",
+    "72 ≤ half-life ≤ 76 h (A3). Compensatory: evidence of count rate halved e.g. 48 ÷ 2 = 24 (C1); evidence on graph or in working that Fig. 9.1 is used to find time for count rate to halve (C1)"
+   ],
+   [
+    "(b)(ii)",
+    "B1",
+    "Any one from: table includes background radiation (owtte); graph does not have background count rate (owtte); graph has corrected count rate"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
+ },
+ {
+  "id": "0625/41/M/J/25-10",
+  "source": "PYQ",
+  "exam": "IGCSE",
+  "year": 2025,
+  "session": "May/June",
+  "paper": "0625/41/M/J/25",
+  "qno": 10,
+  "type": "Subjective",
+  "class": "IGCSE",
+  "chapter_code": "P24",
+  "chapter": "Earth and the Solar System",
+  "difficulty": "L2",
+  "question": "Jupiter and the Earth are planets in our Solar System.\n(a) Describe the composition of Jupiter and the Earth. [2]\n(b) The gravitational field strength at the surface of the Earth is approximately 9.8 N/kg. The gravitational field strength at the surface of Jupiter is approximately 23 N/kg.\n(i) Define gravitational field strength. [2]\n(ii) State one factor which causes the difference between the gravitational field strength at the surface of Jupiter and the gravitational field strength at the surface of the Earth. [1]\n(c) State and explain the difference between the orbital speed of Jupiter and the orbital speed of the Earth. [3]",
+  "layout": "Jupiter and the Earth are planets in our Solar System.\n(a) Describe the composition of Jupiter and the Earth. [2]\nJupiter .......................................................................................................................................\nthe Earth ...................................................................................................................................\n(b) The gravitational field strength at the surface of the Earth is approximately 9.8 N/kg. The gravitational field strength at the surface of Jupiter is approximately 23 N/kg.\n(i) Define gravitational field strength. [2]\n{{ans:dots}}\n{{ans:dots}}\n(ii) State one factor which causes the difference between the gravitational field strength at the surface of Jupiter and the gravitational field strength at the surface of the Earth. [1]\n{{ans:dots}}\n(c) State and explain the difference between the orbital speed of Jupiter and the orbital speed of the Earth. [3]\nstatement ..................................................................................................................................\nexplanation ...............................................................................................................................\n{{ans:dots}}",
+  "marks": 8,
+  "scheme": [
+   [
+    "(a)",
+    "B1 + B1",
+    "Jupiter is gaseous (B1); Earth is rocky (B1)"
+   ],
+   [
+    "(b)(i)",
+    "A2 (C1)",
+    "(gravitational) force per unit mass OR \\(\\mathit{g}\\mathrm{\\ =\\ }\\frac{\\mathrm{weight}}{\\mathrm{mass}}\\) in this form (A2). Compensatory: (gravitational) force on a mass OR W = mg (C1)"
+   ],
+   [
+    "(b)(ii)",
+    "B1",
+    "mass"
+   ],
+   [
+    "(c)",
+    "B3",
+    "(orbital speed of) Jupiter is slower (ORA) (B1); Jupiter is further from the Sun (ORA) OR orbital speeds of planets decrease as distance from the Sun increases (ORA) (B1); gravitational field (strength) of Sun decreases with distance (from Sun) (ORA) (B1)"
+   ]
+  ],
+  "options": [],
+  "answer": "",
+  "topic_code": "",
+  "topic": "",
+  "sort_date": "2025-05-01"
  }
 ]

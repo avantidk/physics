@@ -2,8 +2,10 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '36';   /* website version: matches the published version number */
+const SITE_VERSION = '38';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
+/* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
+window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
 /* on-screen size of a figure: scaled to fit between a minimum and a maximum (aspect ratio kept; the maximum wins), so a figure is never huge or tiny */
 window.__figSz = function (w, h) {
   const MAXW = 320, MAXH = 220, MINW = 140, MINH = 80; w = Number(w) || 160; h = Number(h) || 120;
@@ -798,7 +800,7 @@ async function cwPptxData(r) {
   const inScope = q => cwYearOk(q);
   const flat = pc ? [].concat(...pc.topics.map(t => t.qs.filter(inScope).map(q => Object.assign({}, q, { _t: t.name, _lab: pyqLabel(q) }))), pc.other.filter(inScope).map(q => Object.assign({}, q, { _t: 'Other topics', _lab: pyqLabel(q) }))) : r.qs.map(q => Object.assign({}, q, { _t: r.name, _lab: pyqLabel(q) }));
   const topics = pc ? pc.topics.map(t => ({ name: t.name, n: t.qs.filter(inScope).length })).concat(pc.other.filter(inScope).length ? [{ name: 'Other topics', n: pc.other.filter(inScope).length }] : []) : [];
-  const figs = {}; for (const q of flat) if (q.f && !figs[q.i]) { try { figs[q.i] = await figPng(q.f); } catch (e) { /* skip the picture */ } }
+  const figs = {}; for (const q of flat) await figsPng(q, figs);
   let logo = null; try { const rs = await fetch('img/ankit-logo.png'); if (rs.ok) { const bl = await rs.blob(), bm = await createImageBitmap(bl), dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(bl); }); logo = { dataUrl, w: bm.width, h: bm.height }; } } catch (e) { /* no logo file: skip */ }
   return { logo, chapter: c.n, cl: c.cl, clLabel: (c.cls || [''])[0].toUpperCase(), cc, bucket, bucketName: clsName(r.qs), bucketLabel: bucket, year: cwYrText(), count: flat.length, years, topics, qs: flat, figs, meta: await pyqMeta() };
 }
@@ -809,7 +811,7 @@ async function exportCwPptx(r) {
   toast('Preparing PowerPoint…');
   try {
     const d = await cwPptxData(r); if (PDFT.cw.exp) d.expl = await explForQs(d.qs); if (PDFT.cw.key) d.key = true;
-    await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b10.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
+    await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b11.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
     const blob = await window.OfficeDoc.buildCwPptx(window.PptxGenJS, window.JSZip, Object.assign(d, { bucket: d.bucketLabel }), { CHMAP, figs: d.figs });
     const file = r.file + '.pptx';
     await downloads.save({ filename: file, data: blob }); toast('Saved ' + file);
@@ -837,12 +839,19 @@ function qbCompact(r, withKcet) {
   if (!P) { q.pb = r.publisher || 'Practice'; q.sec = r.section || ''; if (r.pyq) q.pq = r.pyq_ref || ''; }
   if (r.oos) q.oo = 1;
   if (r.figure && r.figure.svg) q.f = r.figure;
+  if (r.layout) q.ly = String(r.layout);   /* theory: the text with answer lines and gaps (exports only) */
+  if (r.marks) q.mk = Number(r.marks);
+  if (Array.isArray(r.scheme) && r.scheme.length) q.ms = r.scheme;
   return q;
 }
 /* pictures are in qb/data/figures.json (not inside pyq.json / nonpyq.json); loaded once, shared with the Question Bank */
 let figP = null;
 window.__getFigs = function () {
-  if (!figP) figP = fetch('qb/data/figures.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('figures'); return r.json(); }).catch(e => { figP = null; throw e; });
+  if (!figP) figP = fetch('qb/data/figures.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('figures'); return r.json(); }).then(m => {
+    /* a question with several figures keeps the first under its id and the others under "id#2", "id#3" ...; gather them into figure.more (in order) */
+    Object.keys(m).forEach(k => { const x = /^(.+)#(\d+)$/.exec(k); if (!x) return; const b = m[x[1]]; if (b) { (b.more = b.more || [])[Number(x[2]) - 2] = m[k]; } delete m[k]; });
+    return m;
+  }).catch(e => { figP = null; throw e; });
   return figP;
 };
 let bankP = null;
@@ -871,12 +880,12 @@ window.__qbCwPptx = async function (ids, explain, key) {
   const years = {}; qs.filter(q => q.s === 'P' && q.y).forEach(q => { years[q.y] = (years[q.y] || 0) + 1; });
   const nP = qs.filter(q => q.s === 'P').length, nN = qs.length - nP, ex = [...new Set(qs.filter(q => q.s === 'P').map(q => q.e))];
   const kindLabel = nN && nP ? 'PYQs + practice' : nN ? 'Practice questions' : 'Physics Questions';
-  const figs = {}; for (const q of flat) if (q.f && !figs[q.i]) { try { figs[q.i] = await figPng(q.f); } catch (e) { /* skip the picture */ } }
+  const figs = {}; for (const q of flat) await figsPng(q, figs);
   let logo = null; try { const rs = await fetch('img/ankit-logo.png'); if (rs.ok) { const bl = await rs.blob(), bm = await createImageBitmap(bl), dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(bl); }); logo = { dataUrl, w: bm.width, h: bm.height }; } } catch (e) { /* no logo file: skip */ }
   const yl = Object.keys(years).map(Number).sort((a, b) => a - b);
   const d = { logo, chapter: one ? c0.n : 'Selected Questions', cl: cls[0], cc: one ? ccs[0] : '', clLabel: cls.join(' & ').toUpperCase(), chLabel: one ? 'CHAPTER ' + ccs[0].replace(/^[A-Za-z]+/, '') : ccs.length + ' CHAPTERS',
     bucket: ex.length === 1 ? ex[0] : 'Main', bucketName: kindLabel, kindLabel, perQ: true, noFront: true, noTopic: true, year: yl.length ? (yl.length === 1 ? String(yl[0]) : 'all') : '\u2014', count: flat.length, years, topics, qs: flat, figs, meta: await pyqMeta() };
-  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b10.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
+  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b11.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
   if (explain) d.expl = await explForQs(qs);
   if (key) d.key = true;
   return window.OfficeDoc.buildCwPptx(window.PptxGenJS, window.JSZip, d, { CHMAP, figs });
@@ -1152,6 +1161,12 @@ async function explForQs(qs) {
 (function () { const st = document.createElement('style'); st.textContent = '.tglrow{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin:4px 0 14px}.tglrow .tgl-hl{margin:0!important;padding:0 0 0 0!important;background:transparent!important;border:0!important;box-shadow:none!important;min-height:0!important;border-radius:0!important;font-weight:600}.tglrow .tgl-hl input{left:0!important}.gd-note{border-left:4px solid var(--accent,#0e6b84);background:var(--accent-soft,#dbeef3);padding:10px 14px;border-radius:8px;margin:0 0 14px;font-weight:600}'; document.head.append(st); })();
 const keyLine = p => p.qs.map((q, i) => (i + 1 + (p.start || 0)) + '-' + (window.MathDoc ? window.MathDoc.plainText(q.a || '\u2014') : ansText(q))).join('    ');
 /* figures: SVG -> PNG so Word and PowerPoint can hold them */
+/* all pictures of a question (first under its id, the others under "id#2", "id#3" ...) as PNG for Word and PowerPoint */
+async function figsPng(q, figs) {
+  if (!q.f || figs[q.i]) return;
+  const all = [q.f].concat(q.f.more || []);
+  for (let k = 0; k < all.length; k++) { try { figs[k ? q.i + '#' + (k + 1) : q.i] = await figPng(all[k]); } catch (e) { /* skip the picture */ } }
+}
 async function figPng(f) {
   const img = new Image(); img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(f.svg);
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
@@ -1164,9 +1179,9 @@ async function buildEditable(kind, pages) {
   const ep0 = pages.filter(p => p.exp), eItems = ep0.length ? await explItems(ep0) : [], eLab = new Set(eItems.map(x => x.lab)).size > 1;
   for (const e of eItems) { e.lab = eLab ? e.lab : ''; e.fig = null; if (e.f && e.f.svg) { try { e.fig = await figPng(e.f); } catch (x) { /* skip the picture */ } } }
   if (pages.length > 1 && pages[0].kind === 'test') pages = [Object.assign({}, pages[0], { qs: [].concat(...pages.map(p => p.qs)), start: 0, pageOf: '' })];
-  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b10.js'), loadScript(CDN.zip), kind === 'docx' ? loadScript(CDN.docx) : loadScript(CDN.pptx)]);
+  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b11.js'), loadScript(CDN.zip), kind === 'docx' ? loadScript(CDN.docx) : loadScript(CDN.pptx)]);
   const figs = {};
-  for (const p of pages) for (const q of p.qs) if (q.f && !figs[q.i]) { try { figs[q.i] = await figPng(q.f); } catch (e) { /* skip the picture */ } }
+  for (const p of pages) for (const q of p.qs) await figsPng(q, figs);
   let logo = null; try { const rs = await fetch('img/ankit-logo-dark.png'); if (rs.ok) { const bl = await rs.blob(), bm = await createImageBitmap(bl); logo = { data: new Uint8Array(await bl.arrayBuffer()), w: bm.width, h: bm.height, dataUrl: await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(bl); }) }; } } catch (e) { /* no logo file: skip */ }
   const H = { CHMAP, DIFF, tagText, keyLine, figs, matchParts, expl: eItems, logo };
   return kind === 'docx' ? window.OfficeDoc.buildDocx(window.docx, window.JSZip, pages, H) : window.OfficeDoc.buildPptx(window.PptxGenJS, window.JSZip, pages, H);

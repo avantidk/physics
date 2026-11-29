@@ -136,12 +136,16 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     for (var i = 0; i < qs.length; i++) {
       var q = qs[i];
       if (q.figure && q.figure.svg && !m[q.id]) {
-        try { m[q.id] = { png: await svgPng(q.figure.svg, q.figure.w, q.figure.h), w: q.figure.w, h: q.figure.h, n: ++n }; } catch (e) { /* figure left out */ }
+        var all = [q.figure].concat(q.figure.more || []);   /* first figure under the id, the others under "id#2", "id#3" ... */
+        for (var k = 0; k < all.length; k++) {
+          try { m[k ? q.id + '#' + (k + 1) : q.id] = { png: await svgPng(all[k].svg, all[k].w, all[k].h), w: all[k].w, h: all[k].h, n: ++n }; } catch (e) { /* figure left out */ }
+        }
       }
     }
     return m;
   }
-  var FIG = null;
+  var FIG = null, FIGQ = [], FIGI = 0;   /* the figures of the question being written, and how many are used so far */
+  function figsOf(o, id) { var a = [], f = (o._figs || {}); if (f[id]) a.push(f[id]); for (var k = 2; f[id + '#' + k]; k++) a.push(f[id + '#' + k]); return a; }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
   /* rough visible length of a LaTeX-bearing string */
@@ -300,11 +304,15 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   }
   function para(inner, o) {
     o = o || {};
-    return '<w:p><w:pPr>' + (o.keepNext ? '<w:keepNext/>' : '') + '<w:spacing w:before="0" w:after="' + (o.after != null ? o.after : 40) + '"/>' + (o.ind ? '<w:ind w:left="' + o.ind + '"/>' : '') + '</w:pPr>' + inner + '</w:p>';
+    return '<w:p><w:pPr>' + (o.keepNext ? '<w:keepNext/>' : '') + '<w:spacing w:before="0" w:after="' + (o.after != null ? o.after : 40) + '"/>' + (o.ind ? '<w:ind w:left="' + o.ind + '"/>' : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + inner + '</w:p>';
   }
+  /* theory answer space: a full-width dotted line, and a plain gap (twips) */
+  function ansDots() { return '<w:p><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + (W_PAGE - 120) + '"/></w:tabs><w:spacing w:before="200" w:after="40"/><w:ind w:left="360"/></w:pPr><w:r><w:tab/></w:r></w:p>'; }
+  function ansGap(tw) { return '<w:p><w:pPr><w:spacing w:before="' + Math.max(0, Math.min(6000, tw | 0)) + '" w:after="0"/></w:pPr></w:p>'; }
   function pageBreak() { return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
   function wDrawing(f) {
-    var cx = f.w * 9525, cy = f.h * 9525;
+    var k = Math.min(1, 430 / f.w, 330 / f.h);   /* a figure never takes more than about half a page */
+    var cx = Math.round(f.w * k * 9525), cy = Math.round(f.h * k * 9525);
     return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + (1000 + f.n) + '" name="Figure ' + f.n + '"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
       '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + (1000 + f.n) + '" name="fig' + f.n + '.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdF' + f.n + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
       '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
@@ -343,7 +351,9 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       var cur = li === 0 && prefix ? prefix : '';
       var tm = /^\{\{tbl:([\s\S]*)\}\}$/.exec(line.trim());
       if (tm) { if (cur) out.push(para(cur, o)); out.push(tblWord(window.__tblRows(tm[1]))); return; }
-      if (line.trim() === '{{figure}}') { if (cur) out.push(para(cur, o)); if (FIG) out.push(para(wDrawing(FIG), { after: 60 })); return; }
+      var am = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(line.trim());
+      if (am) { if (cur) out.push(para(cur, o)); out.push(am[1] === 'dots' ? ansDots() : ansGap(+am[2])); return; }
+      if (line.trim() === '{{figure}}') { if (cur) out.push(para(cur, o)); var fgx = FIGQ[FIGI++] || null; if (fgx) out.push(para(wDrawing(fgx), { after: 60 })); return; }
       segments(line).forEach(function (sg) {
         if (sg.t === 'text') boldParts(sg.v).forEach(function (bp) { cur += wRun(bp.s, bp.b ? { b: 1 } : null); });
         else if (sg.display) {
@@ -401,10 +411,22 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
         return '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cells.join('') + '</w:tr>';
       }).join('') + '</w:tbl>' + para('', { after: 0 });
   }
+  function schemeWord(q, n) {
+    var w1 = 1200, w2 = 1500, w3 = W_PAGE - w1 - w2, BD = function (v) { return '<w:' + v + ' w:val="single" w:sz="4" w:space="0" w:color="888888"/>'; };
+    var rows = q.scheme.map(function (rw) { return '<w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+      '<w:tc><w:tcPr><w:tcW w:w="' + w1 + '" w:type="dxa"/></w:tcPr>' + para(wRun(rw[0], { b: true }), { after: 20 }) + '</w:tc>' +
+      '<w:tc><w:tcPr><w:tcW w:w="' + w2 + '" w:type="dxa"/></w:tcPr>' + para(wRun(rw[1]), { after: 20 }) + '</w:tc>' +
+      '<w:tc><w:tcPr><w:tcW w:w="' + w3 + '" w:type="dxa"/></w:tcPr>' + richParas(rw[2], '', { after: 20 }) + '</w:tc></w:tr>'; }).join('');
+    return para(wRun('Q' + n + '. Mark scheme' + (q.marks ? ' (' + q.marks + ' marks)' : ''), { b: true }), { keepNext: true, after: 40 }) +
+      '<w:tbl><w:tblPr><w:tblW w:w="' + W_PAGE + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(BD).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + w1 + '"/><w:gridCol w:w="' + w2 + '"/><w:gridCol w:w="' + w3 + '"/></w:tblGrid>' + rows + '</w:tbl>' + para('', { after: 120 });
+  }
   function answerKeyWord(qs) {
-    var cols = 6, w = Math.floor(W_PAGE / cols), rows = [];
-    for (var i = 0; i < qs.length; i += cols) rows.push(qs.slice(i, i + cols).map(function (q, j) { return { q: q, n: i + j + 1 }; }));
-    return para(wRun('Answer key', { b: true, sz: 26 }), { after: 100 }) +
+    var cols = 6, w = Math.floor(W_PAGE / cols), rows = [], items = [];
+    qs.forEach(function (q, i) { if (!(q.scheme && q.scheme.length)) items.push({ q: q, n: i + 1 }); });
+    for (var i = 0; i < items.length; i += cols) rows.push(items.slice(i, i + cols));
+    var sch = ''; FIGQ = []; FIGI = 0; qs.forEach(function (q, i) { if (q.scheme && q.scheme.length) sch += schemeWord(q, i + 1); });
+    if (!items.length) return para(wRun('Mark scheme', { b: true, sz: 26 }), { after: 100 }) + sch;
+    return para(wRun('Answer key', { b: true, sz: 26 }), { after: 100 }) + sch +
       '<w:tbl><w:tblPr><w:tblW w:w="' + (w * cols) + '" w:type="dxa"/><w:tblBorders>' + NOB + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid>' + new Array(cols + 1).join('<w:gridCol w:w="' + w + '"/>') + '</w:tblGrid>' +
       rows.map(function (r) {
         var cells = r.map(function (c) { return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' + para(wRun(c.n + '. ', { b: true }) + wRun(c.q.answer || '—'), { after: 20 }) + '</w:tc>'; });
@@ -416,23 +438,24 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     MODE = 'w';
     var b = o.title ? para(wRun(o.title, { b: true, sz: 28 }), { after: 120 }) : '';
     qs.forEach(function (q, i) {
-      FIG = (o._figs || {})[q.id] || null;
+      FIGQ = figsOf(o, q.id); FIGI = 0;
       b += para(wRun(metaLine(q), { color: '808080', sz: 16 }), { keepNext: true, after: 0 });
-      b += richParas(figLines(q.question), wRun('Q' + (i + 1) + '. ', { b: true }), { after: 40 });
+      b += richParas(figLines(q.layout || q.question), wRun('Q' + (i + 1) + '. ', { b: true }), { after: 40 });   /* theory questions keep their answer lines and gaps here */
+      if (q.marks) b += para(wRun('[Total: ' + q.marks + ']', { b: true }), { after: 60, jc: 'right' });
       b += optionsWord(q.options || []);
-      if (o.answers && !o.answerKey) b += para(wRun('Answer: ', { b: true }) + wRun(q.answer || '—'), { after: 40 });
+      if (o.answers && !o.answerKey) { if (q.scheme && q.scheme.length) { FIGQ = []; FIGI = 0; b += schemeWord(q, i + 1); } else b += para(wRun('Answer: ', { b: true }) + wRun(q.answer || '—'), { after: 40 }); }
       if (o.pptLayout) b += pageBreak() + para('') + pageBreak();
       else b += para('', { after: 100 });
     });
-    FIG = null;
+    FIGQ = []; FIGI = 0;
     if (o.answers && o.answerKey) b += pageBreak() + answerKeyWord(qs);
     if (o.expl && o.expl.length) {
       b += pageBreak() + para(wRun('Explanations', { b: true, sz: 26 }), { after: 100 });
       o.expl.forEach(function (e) {
-        FIG = (o._figs || {})[e.q.id] || null;
+        FIGQ = figsOf(o, e.q.id); FIGI = 0;
         b += richParas(figLines(e.q.question), wRun('Q' + e.n + '. ', { b: true }), { after: 40 }) + para('', { after: 100 });
       });
-      FIG = null;
+      FIGQ = []; FIGI = 0;
     }
     return b;
   }
@@ -655,7 +678,8 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   }
 
   /* ================= PRINT HTML + PDF ================= */
-  function richHtml(s, fig) {
+  function richHtml(s, fig, off) {
+    var fi = off || 0;   /* figures already used by earlier parts of the same question */
     var mt = matchParse(s);
     if (mt) {
       var n = Math.max(mt.a.length, mt.b.length), rows = '<tr><th>' + esc(mt.h1) + '</th><th>' + esc(mt.h2) + '</th></tr>';
@@ -663,29 +687,46 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       return (mt.pre.trim() ? richHtml(mt.pre, fig) : '') + '<table class="mt">' + rows + '</table>';
     }
     return String(fig ? figLines(s) : s).split('\n').map(function (line) {
+      var am = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(line.trim());
+      if (am) return am[1] === 'dots' ? '<div class="aln"></div>' : '<div class="gp" style="height:' + Math.round(Math.min(6000, +am[2]) / 15) + 'px"></div>';
       var tm = /^\{\{tbl:([\s\S]*)\}\}$/.exec(line.trim());
       if (tm) return '<table class="dt">' + window.__tblRows(tm[1]).map(function (r, ri) { return '<tr>' + r.map(function (c) { var t = ri ? 'td' : 'th'; return '<' + t + '>' + richHtml(c) + '</' + t + '>'; }).join('') + '</tr>'; }).join('') + '</table>';
-      if (line.trim() === '{{figure}}') return fig && fig.svg ? '<div class="fig" style="margin:6px 0">' + window.__qbSafeSvg(fig.svg).replace(/<svg /, '<svg style="width:' + (window.__figSz ? window.__figSz(fig.w, fig.h).w : (Number(fig.w) || 160)) + 'px;height:' + (window.__figSz ? window.__figSz(fig.w, fig.h).h : (Number(fig.h) || 120)) + 'px" ') + '</div>' : '';
+      if (line.trim() === '{{figure}}') { var fg = window.__figNth ? window.__figNth(fig, fi++) : (fi++ ? null : fig); return fg && fg.svg ? '<div class="fig" style="margin:6px 0">' + window.__qbSafeSvg(fg.svg).replace(/<svg /, '<svg style="width:' + (window.__figSz ? window.__figSz(fg.w, fg.h).w : (Number(fg.w) || 160)) + 'px;height:' + (window.__figSz ? window.__figSz(fg.w, fg.h).h : (Number(fg.h) || 120)) + 'px" ') + '</div>' : '' }
       return segments(line).map(function (sg) {
         if (sg.t === 'text') return boldParts(sg.v).map(function (bp) { return bp.b ? '<b>' + esc(bp.s) + '</b>' : esc(bp.s); }).join('');
         try { return window.__mh(sg.v, sg.display); } catch (e) { return esc(sg.v); }
       }).join('');
-    }).join('<br>');
+    }).join('<br>').replace(/<br>(?=<div class="(?:aln|gp)")/g, '').replace(/(<div class="(?:aln|gp)"[^>]*><\/div>)<br>/g, '$1');
   }
   function optionsHtml(opts) {
     var cols = optCols(opts);
     if (!cols) return '';
     return '<div class="ops c' + cols + '">' + opts.map(function (op, j) { return '<div class="op"><b>(' + LET[j] + ')</b> ' + richHtml(op) + '</div>'; }).join('') + '</div>';
   }
+  /* a theory question is cut into its lettered parts (a), (b) ... so a long one can run over a page break; the answer lines and gaps stay in */
+  function schemeHtml(q, n) {
+    return '<div class="sch"><div class="sch-h">Q' + n + '. Mark scheme' + (q.marks ? ' (' + q.marks + ' marks)' : '') + '</div><table class="dt sch-t">' + q.scheme.map(function (rw) { return '<tr><td class="l"><b>' + esc(rw[0]) + '</b></td><td class="l">' + esc(rw[1]) + '</td><td class="l">' + richHtml(rw[2]) + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  function theoryHtmls(q, i, o) {
+    var lines = String(figLines(q.layout || q.question)).split('\n'), chunks = [[]], seen = false;
+    lines.forEach(function (ln) { if (/^\([a-h]\)(\s|$)/.test(ln)) { if (seen) chunks.push([]); seen = true; } chunks[chunks.length - 1].push(ln); });
+    var used = 0, out = chunks.map(function (c, k) {
+      var txt = c.join('\n'), html = (k ? '' : '<div class="meta">' + esc(metaLine(q)) + '</div>') + '<div class="qt">' + (k ? '' : '<b>Q' + (i + 1) + '.</b> ') + richHtml(txt, q.figure, used) + '</div>';
+      used += (txt.match(/\{\{figure\}\}/g) || []).length; return html;
+    });
+    if (q.marks) out[out.length - 1] += '<div class="tot">[Total: ' + q.marks + ']</div>';
+    if (o.answers && !o.answerKey && q.scheme && q.scheme.length) out[out.length - 1] += schemeHtml(q, i + 1);
+    return out;
+  }
   function qHtml(q, i, o) {
     return '<div class="meta">' + esc(metaLine(q)) + '</div><div class="qt"><b>Q' + (i + 1) + '.</b> ' + richHtml(q.question, q.figure) + '</div>' + optionsHtml(q.options || []) +
       (o.answers && !o.answerKey ? '<div class="ans"><b>Answer:</b> ' + esc(q.answer || '—') + '</div>' : '');
   }
   function keyHtml(qs, from, to) {
-    return '<div class="key">' + qs.slice(from, to).map(function (q, k) { return '<div><b>' + (from + k + 1) + '.</b> ' + esc(q.answer || '—') + '</div>'; }).join('') + '</div>';
+    return '<div class="key">' + qs.slice(from, to).map(function (x) { return '<div><b>' + x.n + '.</b> ' + esc(x.q.answer || '—') + '</div>'; }).join('') + '</div>';
   }
   /* CSS scoped to .qbp (PDF pages) — also used, unscoped, by the print-file fallback */
-  var PCSS = 'table.dt{border-collapse:collapse;margin:6px 0}table.dt td,table.dt th{border:1px solid #222;padding:3px 10px;text-align:center}table.dt th{background:#e8f0ef;font-weight:700}' + '.qbp .katex-html{display:none!important}.qbp{font-family:Arial,Helvetica,"Segoe UI",sans-serif;font-size:14px;line-height:1.55;color:#000;background:#fff}' +
+  var PCSS = '.aln{height:26px;border-bottom:1.5px dotted #000;margin:0 0 0 16px}.gp{display:block}.tot{text-align:right;font-weight:700;margin:4px 0 2px}.sch{margin-top:8px}.sch-h{font-weight:700;margin:0 0 4px}.sch-t td.l{text-align:left!important;vertical-align:top}.sch-t td:nth-child(1){width:70px}.sch-t td:nth-child(2){width:90px}' + 'table.dt{border-collapse:collapse;margin:6px 0}table.dt td,table.dt th{border:1px solid #222;padding:3px 10px;text-align:center}table.dt th{background:#e8f0ef;font-weight:700}' + '.qbp .katex-html{display:none!important}.qbp{font-family:Arial,Helvetica,"Segoe UI",sans-serif;font-size:14px;line-height:1.55;color:#000;background:#fff}' +
     '.qbp .h1{font-size:20px;font-weight:700;margin:0}.qbp .meta{font-size:10.5px;color:#777;margin-bottom:2px}' +
     '.qbp .qt{margin-bottom:4px}.qbp .ops{display:grid;gap:2px 14px;margin-left:16px}.qbp .ops.c4{grid-template-columns:repeat(4,1fr)}.qbp .ops.c2{grid-template-columns:repeat(2,1fr)}.qbp .ops.c1{grid-template-columns:1fr}' +
     '.qbp .op{min-width:0}.qbp .ans{margin-top:3px}.qbp .keyh{font-size:17px;font-weight:700}.qbp .key{display:grid;grid-template-columns:repeat(6,1fr);gap:4px 12px}' +
@@ -695,10 +736,15 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   function blocksFor(qs, o) {
     var b = [];
     if (o.title) b.push({ html: '<div class="h1">' + esc(o.title) + '</div>' });
-    qs.forEach(function (q, i) { b.push({ html: qHtml(q, i, o), q: true }); });
+    qs.forEach(function (q, i) {
+      if (q.layout || (q.scheme && q.scheme.length)) theoryHtmls(q, i, o).forEach(function (h, k) { b.push({ html: h, q: !k }); });
+      else b.push({ html: qHtml(q, i, o), q: true });
+    });
     if (o.answers && o.answerKey) {
-      b.push({ html: '<div class="keyh">Answer key</div>', breakBefore: !o.pptLayout });
-      for (var s = 0; s < qs.length; s += 60) b.push({ html: keyHtml(qs, s, Math.min(qs.length, s + 60)) });
+      var mcq = qs.map(function (q, i) { return { q: q, n: i + 1 }; }).filter(function (x) { return !(x.q.scheme && x.q.scheme.length); }), withS = qs.length - mcq.length;
+      b.push({ html: '<div class="keyh">' + (mcq.length ? 'Answer key' : 'Mark scheme') + '</div>', breakBefore: !o.pptLayout });
+      for (var s = 0; s < mcq.length; s += 60) b.push({ html: keyHtml(mcq, s, Math.min(mcq.length, s + 60)) });
+      if (withS) qs.forEach(function (q, i) { if (q.scheme && q.scheme.length) b.push({ html: schemeHtml(q, i + 1) }); });
     }
     if (o.expl && o.expl.length) {
       b.push({ html: '<div class="keyh">Explanations</div>', breakBefore: !o.pptLayout });
@@ -838,12 +884,12 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   function toRows(pyqArr, npArr) {
     return pyqArr.map(function (q) { return Object.assign({ source: 'PYQ' }, q); }).concat(npArr.map(function (q) { return Object.assign({}, q, { source: 'Non-PYQ' }); })).map(function (q) {
         var o = q.options; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = []; } }
-        return { id: String(q.id), pyq: !!q.pyq, pyq_ref: q.pyq_ref ? String(q.pyq_ref) : '', pyq_exam: q.pyq_exam ? String(q.pyq_exam) : '', pyq_year: q.pyq_year ? Number(q.pyq_year) : null, pyq_paper: q.pyq_paper ? String(q.pyq_paper) : '', source: q.source, publisher: q.publisher ? String(q.publisher) : '', part: q.part ? String(q.part) : '', ref_year: q.ref_year ? Number(q.ref_year) : null, note: q.note ? String(q.note) : '', oos: !!q.oos, exam: q.exam, year: q.year ? Number(q.year) : null, session: q.session, paper: q.paper, qno: Number(q.qno) || 0, type: q.type, class: String(q.class || ''), chapter_code: q.chapter_code, chapter: q.chapter, topic_code: q.topic_code || '', topic: q.topic || '', sort_date: q.sort_date || '', difficulty: q.difficulty, attention: q.attention && QBP('attention') ? String(q.attention) : '', figure: normFig(q.figure || (FIGS && FIGS[String(q.id)])), question: q.question || '', options: o || [], answer: q.answer == null ? '' : String(q.answer), source_url: q.source_url || '', solution: q.solution ? String(q.solution) : '' };
+        return { id: String(q.id), pyq: !!q.pyq, pyq_ref: q.pyq_ref ? String(q.pyq_ref) : '', pyq_exam: q.pyq_exam ? String(q.pyq_exam) : '', pyq_year: q.pyq_year ? Number(q.pyq_year) : null, pyq_paper: q.pyq_paper ? String(q.pyq_paper) : '', source: q.source, publisher: q.publisher ? String(q.publisher) : '', part: q.part ? String(q.part) : '', ref_year: q.ref_year ? Number(q.ref_year) : null, note: q.note ? String(q.note) : '', oos: !!q.oos, exam: q.exam, year: q.year ? Number(q.year) : null, session: q.session, paper: q.paper, qno: Number(q.qno) || 0, type: q.type, class: String(q.class || ''), chapter_code: q.chapter_code, chapter: q.chapter, topic_code: q.topic_code || '', topic: q.topic || '', sort_date: q.sort_date || '', difficulty: q.difficulty, attention: q.attention && QBP('attention') ? String(q.attention) : '', figure: normFig(q.figure || (FIGS && FIGS[String(q.id)])), question: q.question || '', layout: q.layout ? String(q.layout) : '', marks: Number(q.marks) || 0, scheme: Array.isArray(q.scheme) ? q.scheme : [], options: o || [], answer: q.answer == null ? '' : String(q.answer), source_url: q.source_url || '', solution: q.solution ? String(q.solution) : '' };
       }
     );
   }
   var FIGS = null, figReady = Promise.resolve(), figStarted = false;
-  function normFig(f) { if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } } return f && f.svg ? { svg: String(f.svg), w: Number(f.w) || 160, h: Number(f.h) || 120, card: f.card && (f.card.imgs || f.card.opts) ? f.card : null } : null; }
+  function normFig(f) { if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } } return f && f.svg ? { svg: String(f.svg), w: Number(f.w) || 160, h: Number(f.h) || 120, card: f.card && (f.card.imgs || f.card.opts) ? f.card : null, more: Array.isArray(f.more) ? f.more.map(normFig).filter(Boolean) : undefined } : null; }
   /* pictures live in qb/data/figures.json and arrive after the first screen: fill them into the rows and redraw only the question body of the cards
      that have one (the card itself stays, so a revealed answer, an open explanation, menu or flag box stay as they are) */
   function attachFigures(figs) {
@@ -929,13 +975,14 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     if (cur) lines.push(cur);
     return lines;
   }
-  function renderRich(target, s, fig) {
+  function renderRich(target, s, fig, st) {
+    st = st || { n: 0 };   /* st.n counts the figures drawn so far, so a question with several figures shows them in order */
     if (fig) s = String(s).replace(/\s*\{\{figure\}\}\s*/, '\n{{figure}}\n');
     /* matching questions: Column I and Column II side by side, row by row */
     var ls = String(s).split('\n'), c1 = -1, c2 = -1;
     ls.forEach(function (l, k) { if (c1 < 0 && /^\s*Column[\s-]*I\s*:?\s*$/i.test(l)) c1 = k; else if (c1 >= 0 && c2 < 0 && /^\s*Column[\s-]*II\s*:?\s*$/i.test(l)) c2 = k; });
     if (c1 >= 0 && c2 > c1) {
-      if (c1 > 0) renderRich(target, ls.slice(0, c1).join('\n'), fig);
+      if (c1 > 0) renderRich(target, ls.slice(0, c1).join('\n'), fig, st);
       var colA = ls.slice(c1 + 1, c2).filter(function (l) { return l.trim(); }), colB = ls.slice(c2 + 1).filter(function (l) { return l.trim(); });
       var grid = el('div', 'qb-match'); var wideB = colB.some(function (l) { return String(l).replace(/\\\(|\\\)|\\[a-z]+|[{}^_ ]/gi, '').length > 40; });
       grid.style.cssText = 'display:grid;grid-template-columns:' + (wideB ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,3fr) minmax(140px,1fr)') + ';column-gap:40px;row-gap:0;margin:10px 0 6px;align-items:stretch';
@@ -958,7 +1005,8 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
         target.appendChild(row); prevRow = true; return;
       }
       if (line.trim() === '{{figure}}') {
-        if (fig && fig.svg) { var im = el('img', 'qb-fig'); im.alt = 'Figure'; var fz = FSZ(fig.w * FIGZ, fig.h * FIGZ); im.width = fz.w; im.height = fz.h; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fig.svg); target.appendChild(im); }
+        var fg = window.__figNth ? window.__figNth(fig, st.n++) : (st.n++ ? null : fig);
+        if (fg && fg.svg) { var im = el('img', 'qb-fig'); im.alt = 'Figure'; var fz = FSZ(fg.w * FIGZ, fg.h * FIGZ); im.width = fz.w; im.height = fz.h; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fg.svg); target.appendChild(im); }
         return;
       }
       if (i && !line.trim()) return; /* a blank line in the text never makes an empty gap */
@@ -1070,6 +1118,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     if (q.note && !isSame(q)) meta.appendChild(el('span', 'qb-tag rev', 'Review'));
     if (q.note && isSame(q)) { var sameTag = el('span', 'qb-same', q.note); sameTag.style.cssText = 'font-size:12.5px;color:inherit;background:none;border:0;padding:0 2px;font-weight:400'; meta.appendChild(sameTag); }
     if (q.difficulty) meta.appendChild(el('span', 'qb-tag diff lv-' + q.difficulty, q.difficulty));
+    if (q.marks) meta.appendChild(el('span', 'qb-tag', q.marks + ' marks'));
     main.appendChild(meta);
     if (q.attention) main.appendChild(el('div', 'qb-attn', q.attention));
     if (q.note && !isSame(q)) main.appendChild(el('div', 'qb-note', q.note));
@@ -1106,7 +1155,11 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     main.appendChild(body);
     var foot = el('div', 'qb-foot');
     var bAns = icoBtn('eye', 'Reveal answer');
-    var ans = el('span', 'qb-ans', 'Answer: ' + (q.answer || 'not available'));
+    var ans;
+    if (q.scheme && q.scheme.length) {   /* theory question: the official mark scheme, part by part */
+      ans = el('div', 'qb-ans qb-scheme'); ans.appendChild(el('div', 'qb-sch-h', 'Mark scheme' + (q.marks ? ' (' + q.marks + ' marks)' : '')));
+      q.scheme.forEach(function (rw) { var row = el('div', 'qb-sch-row'); row.appendChild(el('b', null, rw[0])); row.appendChild(el('span', 'qb-sch-m', rw[1])); var tx = el('span', 'qb-sch-t'); renderRich(tx, rw[2]); row.appendChild(tx); ans.appendChild(row); });
+    } else ans = el('span', 'qb-ans', 'Answer: ' + (q.answer || 'not available'));
     bAns.addEventListener('click', function () { var on = card.classList.toggle('rev'); setIco(bAns, on ? 'eyeoff' : 'eye', on ? 'Hide answer' : 'Reveal answer'); bAns.classList.toggle('on', on); });
     var bCopy = el('button', 'qb-lnk', 'Copy'); bCopy.type = 'button'; bCopy.title = 'Copy the question with its equations';
     bCopy.addEventListener('click', function () { copyRich(q, body, bCopy); });
