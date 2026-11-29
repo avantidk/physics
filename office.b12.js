@@ -519,7 +519,7 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
   const exam0 = d.bucket === 'Main' ? ['JEE MAINS', GREEN] : d.bucket === 'KCET' ? ['KCET', 'F472B6'] : d.bucket === 'IAT' ? ['IAT', '2F7D6D'] : d.bucket === 'NDA' ? ['NDA', 'F59E0B'] : ['JEE ADVANCED', RED];
   const examOf = q => d.perQ ? (q.s === 'P' ? (q.e === 'Main' ? ['JEE MAINS', GREEN] : q.e === 'KCET' ? ['KCET', 'F472B6'] : q.e === 'IAT' ? ['IAT', '2F7D6D'] : q.e === 'NDA' ? ['NDA', 'F59E0B'] : ['JEE ADVANCED', RED]) : ['PRACTICE · ' + String(q.pb || 'AVANTI').toUpperCase(), TEAL]) : exam0;
   /* a question that does not fit: type shrinks step by step to 12 pt; still too long, it runs on to "(contd.)" slides (never below the Ans line) */
-  const QFSS = [24, 22, 20, 18, 16, 15, 14, 13, 12], QLIM = 5.44, GAPQ = 0.083;
+  const QFSS = [24, 22, 20, 18, 16], QFSS_T = [20, 18, 16, 15, 14], QLIM = 5.44, GAPQ = 0.083;   /* smallest type 16 pt (theory 14 pt): beyond that the rest goes on a (contd.) slide */
   const qPieces = t => { const out = []; M().split(t).forEach(p => { if (p.t === 'text') out.push(...(p.s.match(/\s*\S+\s*|\s+/g) || [])); else out.push(p.display ? '\\[' + p.s + '\\]' : '\\(' + p.s + '\\)'); }); return out; };
   /* blocks: {t, stem|k|pre} paragraphs (split at words and equations), {row} table rows (split between rows, header repeated). Returns the slides' blocks, each with its height */
   function qPaginate(blocks, hOf, wOf) {
@@ -564,7 +564,7 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
       if (!d.noTopic && tpX < 12.6) s.addText(q._t || '', { x: tpX, y: 0.3, w: 12.83 - tpX, h: 0.5, fontFace: FB, bold: true, fontSize: 14, color: YEL, align: 'right', valign: 'middle', fit: 'shrink' });
       return s;
     };
-    const hasFig = q.f && H.figs && H.figs[q.i], FGS = [], SUBJ = q.t === 'Subjective' && !!hasFig;
+    const hasFig = q.f && H.figs && H.figs[q.i], FGS = [], SUBJ = q.t === 'Subjective';
     if (hasFig) { FGS.push(H.figs[q.i]); for (let k = 2; H.figs[q.i + '#' + k]; k++) FGS.push(H.figs[q.i + '#' + k]); }
     const blockX = 61 / 72, fullW = 924 / 72 - blockX, blockW = (hasFig || TB.length ? 8.4 : 924 / 72) - blockX, TOP = 68 / 72;
     /* list labels in the stem ((I), (II), (1), (2) ...) start their own line, like a list; maths is left alone */
@@ -580,15 +580,19 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
         const hH = textH(mtc.head[0] + ' ' + mtc.head[1], fsT, colW - 0.25) + 0.16, nT = Math.max(mtc.left.length, mtc.right.length);
         for (let r = 0; r < nT; r++) out.push({ row: [mtc.left[r], mtc.right[r]], h: Math.max(textH(mtc.left[r] || ' ', fsT, colW - 0.25), textH(mtc.right[r] || ' ', fsT, colW - 0.25)) + 0.16, after: r === nT - 1 ? 0.15 : 0, hh: hH, fsT });
       } else if (SUBJ) {   /* theory: the text is cut where each figure belongs, so a figure sits on the slide of the line that refers to it */
-        const fixSeg = t => t.split(/(\\\([\s\S]*?\\\))/).map((seg, i) => i % 2 ? seg : seg).join('').replace(/^\n+|\n+$/g, '');
-        String(q.q).split(/\s*\{\{figure\}\}\s*/).forEach((t, k) => { t = fixSeg(t); if (t.trim() || k) out.push({ t: t.trim() ? t : ' ', stem: true, gap: GAPQ, figAfter: k < FGS.length ? k : undefined }); });
+        String(q.q).split(/\s*\{\{figure\}\}\s*/).forEach((seg, k) => {
+          const ls = seg.split('\n').map(x => x.trim()).filter(Boolean);
+          ls.forEach((ln, j) => { const m = /^(.*?)\s*\[(\d+)\]\s*$/.exec(ln); out.push({ t: m && m[1] ? m[1] : ln, mk: m && m[1] ? m[2] : '', stem: true, gap: GAPQ, figAfter: j === ls.length - 1 && k < FGS.length ? k : undefined }); });   /* marks go to the right edge, bold */
+          if (!ls.length && k < FGS.length) out.push({ t: ' ', stem: true, gap: GAPQ, figAfter: k });
+        });
       } else out.push({ t: QT, stem: true, gap: GAPQ });
       (q.o || []).forEach((o, k) => out.push({ t: o, k, gap: GAPQ }));
       return out;
     };
-    const hOf = fs => (b, w) => textH(lab(b) + b.t + (b.stem && b.last !== false && q.t === 'MSQ' ? HINT : ''), fs, w) + b.gap;
-    let fs = QFSS.find(f => f <= (mtc ? 22 : QFS)), P;
-    for (const f of QFSS) { if (f > (mtc ? 22 : QFS)) continue; fs = f; P = qPaginate(mkBlocks(fs), hOf(fs), k => (mtc || !k ? blockW : fullW)); if (P.length === 1) break; }
+    const hOf = fs => (b, w) => textH(lab(b) + b.t + (b.stem && b.last !== false && q.t === 'MSQ' ? HINT : ''), fs, b.mk && b.last !== false ? w - MKW : w) * 1.1 + b.gap;   /* 10 % spare, so PowerPoint's wider letters never push text off the slide */
+    const MKW = 0.8, FSL = q.t === 'Subjective' ? QFSS_T : QFSS;   /* theory: width kept free at the right for the bold marks */
+    let fs = FSL.find(f => f <= (mtc ? 22 : QFS)), P;
+    for (const f of FSL) { if (f > (mtc ? 22 : QFS)) continue; fs = f; P = qPaginate(mkBlocks(fs), hOf(fs), k => (mtc || !k ? blockW : fullW)); if (P.length === 1) break; }
     const base = { fontFace: FQ, fontSize: fs, color: WHITE };
     P.forEach((pg, pi) => {
       const s = head(pi > 0), w = mtc || !pi ? blockW : fullW; let y = TOP;
@@ -602,6 +606,16 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
           y += rs.reduce((a, r) => a + r.hgt, 0); continue;
         }
         const ps = []; while (j < pg.length && !pg[j].row) ps.push(pg[j++]);
+        if (SUBJ) {   /* theory: every line is its own box, with the marks in a bold box at the right edge of the same line */
+          ps.forEach(b => {
+            const hasMk = b.mk && b.last !== false, bw = hasMk ? w - MKW : w, hh = b.hgt - b.gap;
+            const pr = qRuns(b.t, base).map(x => ({ text: x.text, options: Object.assign({}, x.options, { paraSpaceAfter: 0 }) }));
+            s.addText(pr, { x: blockX, y, w: bw, h: hh + 0.05, valign: 'top', margin: 0 });
+            if (hasMk) s.addText('[' + b.mk + ']', { x: blockX + w - MKW + 0.05, y, w: MKW - 0.05, h: Math.min(hh + 0.05, 0.6), align: 'right', valign: 'top', margin: 0, fontFace: base.fontFace, fontSize: base.fontSize, bold: true, color: WHITE });
+            y += b.hgt;
+          });
+          continue;
+        }
         const flat = [];
         ps.forEach((b, k) => {
           const pr = b.k !== undefined ? (b.first !== false ? [{ text: '(' + LET[b.k] + ') ', options: Object.assign({}, base, { bold: true, color: '3BFFEC' }) }] : []).concat(runs(b.t, base, WHITE)) : qRuns(b.t, base);

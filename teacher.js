@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '38';   /* website version: matches the published version number */
+const SITE_VERSION = '39';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -193,7 +193,43 @@ const boldHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 function tallToDisplay(s) {
   return spaceCases(s).replace(/\\\(([\s\S]+?)\\\)/g, (m, x0) => { const x = x0.replace(/\\begin\{([bp])matrix\}([\s\S]*?)\\end\{\1matrix\}/g, (mm, k, body) => { const r = body.split('\\\\').length, big = r >= 3 ? '\\Bigg' : r === 2 ? '\\Big' : ''; return big ? big + 'l' + (k === 'b' ? '[' : '(') + '\\begin{matrix}' + body + '\\end{matrix}' + big + 'r' + (k === 'b' ? ']' : ')') : mm; }); return ((/\\begin\{/.test(x) || ((x.match(/\\d?frac/g) || []).length >= 2 && x.length > 24)) ? '\\[' + x + '\\]' : (x !== x0 ? '\\(' + x + '\\)' : m)); });
 }
+/* ---------- theory (structured) questions: whole question, marks at the right edge, answer lines and gaps as on paper ---------- */
+const MARKS_RE = /^(.*?)\s*\[(\d+)\]\s*$/;
+/* a theory question is cut into its lettered parts, (a), (b) ..., so a long one can run over a page; the pieces know how many figures came before them */
+function theoryUnits(qs) {
+  const out = []; let ord = 0;
+  qs.forEach(q => {
+    ord++; const lines = String(q.ly || q.q).split('\n'), chunks = [[]]; let seen = false;
+    lines.forEach(l => { if (/^\([a-h]\)(\s|$)/.test(l)) { if (seen) chunks.push([]); seen = true; } chunks[chunks.length - 1].push(l); });
+    let used = 0;
+    chunks.forEach((c, k) => { const txt = c.join('\n'); out.push(Object.assign({}, q, { ly: txt, _ly0: q.ly || q.q, _ord: ord, _cont: k > 0, _last: k === chunks.length - 1, _figOff: used })); used += (txt.match(/\{\{figure\}\}/g) || []).length; });
+  });
+  return out;
+}
+function buildTheory(q, n) {
+  const kids = []; let fi = q._figOff || 0;
+  const lineEl = text => {
+    const m = MARKS_RE.exec(text), row = h('div', { class: 'tl' }), t = h('span', { class: 't' });
+    t.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(m ? m[1] : text))); row.append(t);
+    if (m) row.append(h('b', { class: 'mk', text: '[' + m[2] + ']' }));
+    return row;
+  };
+  String(q.ly || q.q).split('\n').forEach(line => {
+    const tl = line.trim(); if (!tl) return;
+    let m = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(tl);
+    if (m) { kids.push(m[1] === 'dots' ? h('div', { class: 'aln' }) : h('div', { style: 'height:' + Math.round(Math.min(6000, +m[2]) / 15) + 'px' })); return; }
+    if (tl === '{{figure}}') { const f = window.__figNth(q.f, fi++); if (f) { const fz = window.__figSz(f.w, f.h); kids.push(h('img', { class: 'fig', alt: 'Figure', src: figSrc(f), width: fz.w, height: fz.h })); } return; }
+    m = /^\{\{tbl:([\s\S]*)\}\}$/.exec(tl);
+    if (m) { const rows = m[1].split('\x1e').map(r => r.split('\x1f')); kids.push(h('table', { class: 'dt' }, rows.map((r, ri) => h('tr', {}, r.map(c => { const cell = h(ri ? 'td' : 'th'); cell.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(c))); return cell; }))))); return; }
+    kids.push(lineEl(line));
+  });
+  if (q._last !== false && q.mk) kids.push(h('div', { class: 'tot', text: '[Total: ' + q.mk + ']' }));
+  const node = h('div', { class: 'sq theory' }, q.head ? h('div', { class: 'qhead', text: q.head }) : null, h('div', { class: 'qn', text: q._cont ? '' : (q._ord || n) + '.' }), h('div', { class: 'qb' }, kids));
+  math(node);
+  return node;
+}
 function buildQ(q, n, p) {
+  if (q.t === 'Subjective') return buildTheory(q, n);
   const maxOpt = Math.max(0, ...q.o.map(o => plain(o).length));
   const cls = !q.o.length ? '' : (maxOpt <= 10 && p.cols === 1) ? 'c4' : maxOpt <= 26 ? 'c2' : 'c1';
   const hint = q.t === 'MSQ' ? '(one or more options correct)' : '';
@@ -287,7 +323,7 @@ function layoutSheet(p, host, minFs) {
 function keySheets(pp, host) {
   const base = pp[0], groups = [];
   pp.forEach(p => {
-    const lab = String(p.badge || p.title).replace(/\s*\u00b7\s*Page \d+ of \d+$/, ''), g = groups[groups.length - 1], items = p.qs.map((q, i) => ({ n: i + 1 + (p.start || 0), a: q.a || '\u2014' }));
+    const lab = String(p.badge || p.title).replace(/\s*\u00b7\s*Page \d+ of \d+$/, ''), g = groups[groups.length - 1], items = p.qs.filter(q => !q._cont).map((q, i) => q.ms ? { n: q._ord || i + 1 + (p.start || 0), ms: q.ms, mk: q.mk } : { n: i + 1 + (p.start || 0), a: q.a || '\u2014' });   /* theory: one entry per question (its pieces are not repeated), showing the mark scheme */
     if (g && g.lab === lab) g.items.push(...items); else groups.push({ lab, items });
   });
   const labelled = groups.length > 1, sheets = [];
@@ -299,7 +335,7 @@ function keySheets(pp, host) {
   for (const g of groups) {
     open(g);
     for (const it of g.items) {
-      const el = h('span', { class: 'kitem' }, h('b', { text: it.n + '.' }), h('span', { text: ' ' + it.a }));
+      const el = it.ms ? h('div', { class: 'ksch' }, h('b', { text: 'Q' + it.n + '. Mark scheme' + (it.mk ? ' (' + it.mk + ' marks)' : '') }), ...it.ms.map(rw => { const row = h('div', { class: 'ksr' }, h('b', { text: rw[0] }), h('i', { text: rw[1] })), t = h('span'); t.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(rw[2]))); row.append(t); return row; })) : h('span', { class: 'kitem' }, h('b', { text: it.n + '.' }), h('span', { text: ' ' + it.a }));
       flow.append(el); math(el);
       if (over()) {
         el.remove();
@@ -451,8 +487,11 @@ function idPages(ids, title) {
   return qs.length ? packPages(qs, (g, i, n) => ({ title, sub: 'Worksheet', badge: n > 1 ? 'Page ' + (i + 1) + ' of ' + n : 'Worksheet' })) : [];
 }
 function packPages(qs, mk) {
-  const pg = paginate(qs, BASE), out = []; let start = 0;
-  pg.forEach((g, i) => { out.push(Object.assign({}, BASE, mk(g, i, pg.length), { qs: g, start, cols: 2 })); start += g.length; });
+  const theory = qs.length > 0 && qs.every(q => q.t === 'Subjective');   /* theory papers: one column, parts kept together, answer space shown */
+  if (theory) qs = theoryUnits(qs);
+  const base = theory ? Object.assign({}, BASE, { cols: 1 }) : BASE;
+  const pg = paginate(qs, base), out = []; let start = 0;
+  pg.forEach((g, i) => { out.push(Object.assign({}, BASE, mk(g, i, pg.length), { qs: g, start, cols: theory ? 1 : 2 })); start += g.length; });
   return out;
 }
 const exOf = q => 'School Level';
@@ -811,7 +850,7 @@ async function exportCwPptx(r) {
   toast('Preparing PowerPoint…');
   try {
     const d = await cwPptxData(r); if (PDFT.cw.exp) d.expl = await explForQs(d.qs); if (PDFT.cw.key) d.key = true;
-    await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b11.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
+    await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b12.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
     const blob = await window.OfficeDoc.buildCwPptx(window.PptxGenJS, window.JSZip, Object.assign(d, { bucket: d.bucketLabel }), { CHMAP, figs: d.figs });
     const file = r.file + '.pptx';
     await downloads.save({ filename: file, data: blob }); toast('Saved ' + file);
@@ -885,7 +924,7 @@ window.__qbCwPptx = async function (ids, explain, key) {
   const yl = Object.keys(years).map(Number).sort((a, b) => a - b);
   const d = { logo, chapter: one ? c0.n : 'Selected Questions', cl: cls[0], cc: one ? ccs[0] : '', clLabel: cls.join(' & ').toUpperCase(), chLabel: one ? 'CHAPTER ' + ccs[0].replace(/^[A-Za-z]+/, '') : ccs.length + ' CHAPTERS',
     bucket: ex.length === 1 ? ex[0] : 'Main', bucketName: kindLabel, kindLabel, perQ: true, noFront: true, noTopic: true, year: yl.length ? (yl.length === 1 ? String(yl[0]) : 'all') : '\u2014', count: flat.length, years, topics, qs: flat, figs, meta: await pyqMeta() };
-  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b11.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
+  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b12.js'), loadScript(CDN.zip), loadScript(CDN.pptx)]);
   if (explain) d.expl = await explForQs(qs);
   if (key) d.key = true;
   return window.OfficeDoc.buildCwPptx(window.PptxGenJS, window.JSZip, d, { CHMAP, figs });
@@ -1176,10 +1215,27 @@ async function figPng(f) {
   return { w, h: hh, data, dataUrl };
 }
 async function buildEditable(kind, pages) {
+  /* theory papers in Word: the Question Bank's Word builder keeps the answer lines, gaps, marks at the right and the mark scheme */
+  if (kind === 'docx' && pages.length && pages.every(p => p.qs.length && p.qs.every(q => q.t === 'Subjective'))) {
+    try {
+      await qbInit();
+      if (window.QBX && window.QBX.buildDocx) {
+        const seen = new Set(), qs = [];
+        pages.forEach(p => p.qs.forEach(q => { if (q._cont || seen.has(q.i)) return; seen.add(q.i); qs.push({ id: q.i, source: 'PYQ', exam: 'IGCSE', year: q.y, session: q.ss, paper: q.p, type: q.t, class: q.cl, chapter_code: q.cc, difficulty: q.d, question: q.q, layout: q._ly0 || q.ly || '', marks: q.mk || 0, scheme: q.ms || [], options: [], answer: '', figure: q.f || null }); }));
+        const key = pages.some(p => p.key), bytes = await window.QBX.buildDocx(qs, { answers: key, answerKey: key });
+        return bytes instanceof Blob ? bytes : new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      }
+    } catch (e) { /* fall back to the page builder below */ }
+  }
+  /* PowerPoint: one builder for every export, so a question that does not fit one slide always continues on the next and never runs off it */
+  if (kind === 'pptx' && window.__qbCwPptx) {
+    const ids = [...new Set([].concat(...pages.map(p => p.qs.filter(q => !q._cont).map(q => q.i))))];
+    if (ids.length) { try { return await window.__qbCwPptx(ids, pages.some(p => p.exp), pages.some(p => p.key)); } catch (e) { /* fall back to the page builder below */ } }
+  }
   const ep0 = pages.filter(p => p.exp), eItems = ep0.length ? await explItems(ep0) : [], eLab = new Set(eItems.map(x => x.lab)).size > 1;
   for (const e of eItems) { e.lab = eLab ? e.lab : ''; e.fig = null; if (e.f && e.f.svg) { try { e.fig = await figPng(e.f); } catch (x) { /* skip the picture */ } } }
   if (pages.length > 1 && pages[0].kind === 'test') pages = [Object.assign({}, pages[0], { qs: [].concat(...pages.map(p => p.qs)), start: 0, pageOf: '' })];
-  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b11.js'), loadScript(CDN.zip), kind === 'docx' ? loadScript(CDN.docx) : loadScript(CDN.pptx)]);
+  await Promise.all([loadScript('mathdoc.b3.js'), loadScript('office.b12.js'), loadScript(CDN.zip), kind === 'docx' ? loadScript(CDN.docx) : loadScript(CDN.pptx)]);
   const figs = {};
   for (const p of pages) for (const q of p.qs) await figsPng(q, figs);
   let logo = null; try { const rs = await fetch('img/ankit-logo-dark.png'); if (rs.ok) { const bl = await rs.blob(), bm = await createImageBitmap(bl); logo = { data: new Uint8Array(await bl.arrayBuffer()), w: bm.width, h: bm.height, dataUrl: await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(bl); }) }; } } catch (e) { /* no logo file: skip */ }
