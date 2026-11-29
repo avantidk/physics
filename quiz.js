@@ -146,6 +146,8 @@ function css() {
 .qz-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--rule);border-radius:999px;background:var(--field);color:var(--body);font:inherit;font-size:.92rem;cursor:pointer}
 .qz-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.qz-chip:disabled{opacity:.4;cursor:not-allowed}
 .qz-chip .cn{opacity:.7;font-size:.8rem}
+.qz-fld.inl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;align-items:center;margin:0 0 10px}.qz-fld.inl>.l{margin:0}.qz-fld.inl .qz-chips{gap:6px}.qz-fld.inl .qz-chip{padding:4px 11px;font-size:.86rem}
+@media(max-width:560px){.qz-fld.inl{grid-template-columns:1fr;gap:4px;margin:0 0 12px}}
 .qz-chlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:6px 12px;max-height:280px;overflow:auto;padding:10px;border:1px solid var(--rule);border-radius:10px;background:var(--field)}
 .qz-chlist label{display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer}.qz-chlist label.off{opacity:.4;cursor:not-allowed}.qz-chlist .cn{margin-left:auto;color:var(--muted);font-size:.85rem}
 .qz-link{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:2px 6px}
@@ -321,14 +323,16 @@ function customForm() {
     ['sess', 'Session', uniq('sess', (a, b) => SESS.indexOf(a) - SESS.indexOf(b)).map(v => [v, v])],
     ['lvl', 'Question level', LV.filter(v => D.qs.some(q => q.difficulty === v)).map(v => [v, v + (v === 'L1' ? ' (easy)' : v === 'L2' ? ' (medium)' : ' (hard)')])]];
   const chips = {};   /* group -> [{v, btn, cn}] */
-  const fld = (label, body, hint) => h('div', { class: 'qz-fld' }, h('span', { class: 'l', text: label }), body, hint ? h('p', { class: 'qz-hint', text: hint }) : null);
+  const fld = (label, body, hint, cls) => h('div', { class: 'qz-fld' + (cls ? ' ' + cls : '') }, h('span', { class: 'l', text: label }), body, hint ? h('p', { class: 'qz-hint', text: hint }) : null);
   const grpEls = groups.map(([g, label, opts]) => {
     chips[g] = opts.map(([v, t]) => {
       const cn = h('span', { class: 'cn' }), btn = h('button', { type: 'button', class: 'qz-chip', 'aria-pressed': 'false', onclick: () => { F[g].has(v) ? F[g].delete(v) : F[g].add(v); refresh(); } }, t, cn);
       return { v, btn, cn };
     });
-    return fld(label, h('div', { class: 'qz-chips' }, chips[g].map(c => c.btn)), 'Pick none to include all.');
-  });
+    /* a group with only one possible value (all PYQ, all IGCSE, all MCQ) has nothing to choose, so it is not shown; label and chips share one line to save space */
+    return opts.length > 1 ? fld(label, h('div', { class: 'qz-chips' }, chips[g].map(c => c.btn)), null, 'inl') : null;
+  }).filter(Boolean);
+  if (grpEls.length) grpEls.unshift(h('p', { class: 'qz-hint', style: 'margin:0 0 10px', text: 'Pick none in a group to include all.' }));
   /* chapters */
   const chItems = Object.values(D.chMap).filter(c => D.qs.some(q => q.chapter_code === c.code)).sort((a, b) => a.order - b.order).map(c => {
     const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? F.ch.add(c.code) : F.ch.delete(c.code); refresh(); } }), cn = h('span', { class: 'cn' });

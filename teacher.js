@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '35';   /* website version: matches the published version number */
+const SITE_VERSION = '36';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* on-screen size of a figure: scaled to fit between a minimum and a maximum (aspect ratio kept; the maximum wins), so a figure is never huge or tiny */
 window.__figSz = function (w, h) {
