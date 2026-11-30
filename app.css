@@ -38,6 +38,8 @@ button{cursor:pointer}
 
 /* make view */
 .make{display:grid;grid-template-columns:392px minmax(0,1fr);gap:24px;align-items:start;padding-block:24px}
+.make.rail-off{grid-template-columns:minmax(0,1fr)}.make.rail-off>.rail{display:none}
+.railbtn{flex:none}@media (max-width:980px){.railbtn{display:none}}
 @media (max-width:980px){.make{grid-template-columns:minmax(0,1fr)}}
 .rail{display:flex;flex-direction:column;gap:16px;min-width:0}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -103,7 +105,7 @@ textarea{min-height:90px;resize:vertical}
 .sq .qb{flex:1;min-width:0}
 .sq .stem{white-space:pre-line;overflow-wrap:anywhere}
 .sq .tag{color:var(--sheet-muted);font-size:.82em;font-style:italic;margin-left:.3em;white-space:nowrap}
-.sq .fig{display:block;margin:.4em 0 .2em;max-width:100%;height:auto}
+.sq .fig{display:block;margin:.5em auto .3em;max-width:100%;height:auto}
 .sq .tl{display:flex;justify-content:space-between;align-items:flex-start;gap:.8em;overflow-wrap:anywhere}.sq .tl .t{min-width:0}.sq .mk{font-weight:800;white-space:nowrap}
 .ksch{margin:.5em 0 .7em;font-size:.92em;flex:0 0 100%}.ksch>b{display:block;margin-bottom:.2em}.ksr{display:grid;grid-template-columns:4.2em 6em minmax(0,1fr);gap:.5em;padding:.15em 0;border-top:1px solid #0002}.ksr i{font-style:normal;opacity:.75}
 .sq .aln{height:1.75em;border-bottom:1.5px dotted var(--sheet-ink);margin:0 0 0 1em}.sq .tot{text-align:right;font-weight:800;margin-top:.3em}

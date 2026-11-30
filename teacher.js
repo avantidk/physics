@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '40';   /* website version: matches the published version number */
+const SITE_VERSION = '41';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -64,6 +64,7 @@ function need(what) {
 const $ = (s, r) => (r || document).querySelector(s);
 const _svg = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const ICO = {
+  rail: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>',
   print: _svg('<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>'),
   share: _svg('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7 15.7 6.3M8.3 13.3l7.4 4.4"/>'),
   chat: _svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
@@ -786,13 +787,13 @@ function exportLib(kind) {
   doExport(kind, { pages, file: pages[0].file });
 }
 /* ---------- "PYQ ChapterWise PDF" and "Shift Wise PDF" tabs ---------- */
-const PDFT = { cw: { bucket: 'School', sel: null, page: 0, v: 0, years: [], sess: [], cls: [], blocks: [], lv: [], types: [], key: false }, sw: { bucket: 'School', sel: null, page: 0, v: 0, years: [], sess: [], cls: [], key: false } };
+const PDFT = { cw: { bucket: 'School', sel: null, page: 0, v: 0, years: [], sess: [], cls: [], blocks: [], lv: [], types: [], key: false }, sw: { bucket: 'School', sel: null, page: 0, v: 0, years: [], sess: [], cls: [], types: [], key: false } };
 const clsName = qs => [...new Set(qs.map(q => q.cl).filter(Boolean))].join(' & ') || 'Physics';
 const chOrder = cc => { const c = CHMAP.get(cc); return c.cl * 100 + c.o; };
 function pyqOf(bucket) { return BANK.qs.filter(q => q.s === 'P'); }
 const cwYearOk = q => { const P = PDFT.cw, c = CHMAP.get(q.cc); return (!P.years.length || P.years.includes(String(q.y))) && (!P.sess.length || P.sess.includes(q.ss)) && (!P.cls.length || P.cls.includes(String(q.cl))) && (!P.lv.length || P.lv.includes(q.d)) && (!P.types.length || P.types.includes(q.t)); };
-const swOk = q => { const P = PDFT.sw; return (!P.years.length || P.years.includes(String(q.y))) && (!P.sess.length || P.sess.includes(q.ss)) && (!P.cls.length || P.cls.includes(String(q.cl))); };
-const swKey = () => ['years', 'sess', 'cls'].map(k => PDFT.sw[k].length ? PDFT.sw[k].slice().sort().join(',') : 'all').join('/');
+const swOk = q => { const P = PDFT.sw; return (!P.years.length || P.years.includes(String(q.y))) && (!P.sess.length || P.sess.includes(q.ss)) && (!P.cls.length || P.cls.includes(String(q.cl))) && (!P.types.length || P.types.includes(q.t)); };
+const swKey = () => ['years', 'sess', 'cls', 'types'].map(k => PDFT.sw[k].length ? PDFT.sw[k].slice().sort().join(',') : 'all').join('/');
 const cwYrKey = () => ['years', 'sess', 'cls', 'blocks', 'lv', 'types'].map(k => PDFT.cw[k].length ? PDFT.cw[k].slice().sort().join(',') : 'all').join('/');
 const cwYrSfx = () => ['cls', 'years', 'sess', 'lv'].map(k => PDFT.cw[k].length ? ' ' + (k === 'cls' ? 'Class ' : '') + PDFT.cw[k].slice().sort().join('+') : '').join('');
 const cwYrText = () => { const ys = PDFT.cw.years.map(Number).sort((a, b) => a - b); if (!ys.length) return 'all'; return ys.length <= 4 ? ys.join(' \u00b7 ') : ys.length + ' years (' + ys[0] + '\u2013' + ys[ys.length - 1] + ')'; };
@@ -818,7 +819,9 @@ function pdfRows(T) {
 /* one page set per row; chapter wise = topic wise inside the chapter, shift wise = chapter order */
 function pdfPages(T, r) {
   const key = 'pg|' + T + '|' + PDFT[T].bucket + '|' + (T === 'cw' ? cwYrKey() : swKey()) + '|' + r.k + (window.renderMathInElement ? '|k' : ''); if (BK[key]) return BK[key]; /* page splits measured before the maths renders are not reused afterwards */
-  const bucket = PDFT[T].bucket, sub = (T !== 'cw' && bucket === 'Adv' && r.qs[0] && r.qs[0].y && r.qs[0].y < 2013 ? 'IIT-JEE' : clsName(r.qs)) + (T === 'cw' ? ' \u00b7 all topics' : '');
+  const bucket = PDFT[T].bucket, kind = r.qs.some(q => q.t === 'Subjective') ? 'Theory' : 'Objective';
+  let sub = (T !== 'cw' && bucket === 'Adv' && r.qs[0] && r.qs[0].y && r.qs[0].y < 2013 ? 'IIT-JEE' : clsName(r.qs)) + (T === 'cw' ? ' \u00b7 all topics' : '');
+  if (T !== 'cw' && sub === 'IGCSE') sub = 'IGCSE ' + kind + ' Paper';   /* a theory paper reads IGCSE Theory Paper, an MCQ paper IGCSE Objective Paper */
   let flat = [];
   if (T === 'cw') {
     const c = PYQT[r.k], topics = c ? c.topics.map(t => ({ label: t.code || ('Topic ' + t.no), name: t.name, qs: t.qs.filter(q => cwYearOk(q)) })).concat([{ label: 'Other', name: 'Other topics', qs: c.other.filter(q => cwYearOk(q)) }]) : [{ label: '', name: 'All topics', qs: r.qs }];
@@ -945,11 +948,12 @@ function renderPdfTab(T) {
         h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Year' }), T === 'cw' ? msel(T + 'Yr', 'years') : ssel(T + 'Yr', 'a year')),
         h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Session' }), T === 'cw' ? msel(T + 'Se', 'sessions') : ssel(T + 'Se', 'a session')),
         h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Class' }), T === 'cw' ? msel(T + 'Cl', 'classes') : ssel(T + 'Cl', 'a class')),
+        h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Question type' }), T === 'cw' ? msel('cwTy', 'question types') : ssel('swTy', 'a type')),
         T === 'sw' ? h('div', { class: 'pdflist', id: T + 'List' }, h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Question paper (code)' }), ssel(T + 'Pick', 'a paper'))) : null,
-        T === 'cw' ? h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Question Level' }), msel('cwLv', 'levels')) : null,
-        T === 'cw' ? h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Question type' }), msel('cwTy', 'question types')) : null)),
-      h('div', { class: 'stage' }, h('div', { class: 'statbar' }, h('div', { class: 'msg', id: T + 'Msg', 'aria-live': 'polite' }), h('div', { class: 'pgbtns', id: T + 'Pages', hidden: true }), h('div', { class: 'rowbtns', id: T + 'Exp', hidden: true }, ...[['docx', 'Word (editable)'], ['pdf', 'PDF'], ['pptx', 'PowerPoint (editable)']].map(([f, nm]) => h('button', { type: 'button', class: 'btn ibtn', 'data-act': 'pdfdl', 'data-t': T, 'data-k': '', 'data-f': f, title: 'Download ' + nm, 'aria-label': 'Download ' + nm, html: FIMG[f] })), ...['xprint', 'xshare'].map(a => { const b = a === 'xprint' ? prtBtn('pyq') : shrBtn('pyq'); b.dataset.t = T; b.dataset.k = ''; return b; })), h('button', { type: 'button', class: 'btn ibtn maxbtn', 'data-act': 'max', 'aria-pressed': 'false', title: 'Maximize', 'aria-label': 'Maximize', html: ICO.max })), h('div', { class: 'pgwrap', id: T + 'Prev' })));
+        T === 'cw' ? h('div', { class: 'fld' }, h('span', { class: 'lbl', text: 'Question Level' }), msel('cwLv', 'levels')) : null)),
+      h('div', { class: 'stage' }, h('div', { class: 'statbar' }, h('button', { type: 'button', class: 'btn ibtn railbtn', 'data-act': 'rail', title: 'Hide the filters', 'aria-label': 'Hide the filters', 'aria-pressed': 'false', html: ICO.rail }), h('div', { class: 'msg', id: T + 'Msg', 'aria-live': 'polite' }), h('div', { class: 'pgbtns', id: T + 'Pages', hidden: true }), h('div', { class: 'rowbtns', id: T + 'Exp', hidden: true }, ...[['docx', 'Word (editable)'], ['pdf', 'PDF'], ['pptx', 'PowerPoint (editable)']].map(([f, nm]) => h('button', { type: 'button', class: 'btn ibtn', 'data-act': 'pdfdl', 'data-t': T, 'data-k': '', 'data-f': f, title: 'Download ' + nm, 'aria-label': 'Download ' + nm, html: FIMG[f] })), ...['xprint', 'xshare'].map(a => { const b = a === 'xprint' ? prtBtn('pyq') : shrBtn('pyq'); b.dataset.t = T; b.dataset.k = ''; return b; })), h('button', { type: 'button', class: 'btn ibtn maxbtn', 'data-act': 'max', 'aria-pressed': 'false', title: 'Maximize', 'aria-label': 'Maximize', html: ICO.max })), h('div', { class: 'pgwrap', id: T + 'Prev' })));
     if (window.ResizeObserver) new ResizeObserver(rescale).observe($('#' + T + 'Prev'));
+    { let off = false; try { off = localStorage.getItem('phynik-rail-off') === '1'; } catch (e) { /* default */ } railSet(view, off); }
   }
   const list = $('#' + T + 'List'); list.querySelectorAll('.hint').forEach(e => e.remove());
   let rows = pdfRows(T); const my = ++P.v;
@@ -972,8 +976,10 @@ function renderPdfTab(T) {
     }
     if (T === 'cw') {
       mfill('cwLv', ['L1', 'L2', 'L3'].map(l => [l, l + ' (' + all.filter(q => q.d === l).length + ')']), P.lv, v => { P.lv = v; refresh(); }, 'levels', { none: 'All levels' });
-      mfill('cwTy', ['MCQ', 'Subjective'].map(t => [t, t + ' (' + all.filter(q => q.t === t).length + ')']), P.types, v => { P.types = v; refresh(); }, 'question types', { none: 'All question types' });
     }
+    const tItems = [['MCQ', 'MCQ \u00b7 Objective'], ['Subjective', 'Theory \u00b7 Subjective']].map(([t, nm]) => [t, nm + ' (' + all.filter(q => q.t === t).length + ')']);
+    if (T === 'cw') mfill('cwTy', tItems, P.types, v => { P.types = v; refresh(); }, 'question types', { none: 'All question types' });
+    else { P.types = P.types.slice(0, 1); sfill('swTy', [['all', 'All types (' + all.length + ')']].concat(tItems), P.types[0] || 'all', v => { P.types = v === 'all' ? [] : [v]; refresh(); }, 'a type'); }
     rows = pdfRows(T);
   }
   if (P.sel && !rows.some(r => r.k === P.sel)) P.sel = null;
@@ -1079,6 +1085,7 @@ function onAct(e) {
     case 'pdfex': { const T = t.dataset.t; PDFT[T].bucket = k; PDFT[T].sel = null; PDFT[T].page = 0; renderPdfTab(T); break; }
     case 'pdfrow': { const T = t.dataset.t; PDFT[T].sel = k; PDFT[T].page = 0; markPdfRows(T); showPdfPrev(T); break; }
     case 'max': toggleMax(t); break;
+    case 'rail': toggleRail(t); break;
     case 'pdfshare': { const T = t.dataset.t, r = pdfRows(T).find(x => x.k === k); if (r) { const mk = extra => () => { const pages = pdfPages(T, r).map(p => Object.assign({}, p, { key: !!PDFT[T].key, exp: !!PDFT[T].exp })); doExport('pdf', Object.assign({ pages, file: r.file }, extra)); }; shareMenu(t, { title: r.name, drive: mk({ drive: true }), download: mk({}) }); } break; }
     case 'pdfpage': { const T = t.dataset.t; PDFT[T].page = +k; showPdfPrev(T); break; }
     case 'pdfdl': { const T = t.dataset.t, r = pdfRows(T).find(x => x.k === k); if (r && T === 'cw' && t.dataset.f === 'pptx') { exportCwPptx(r); break; } if (r) { const pages = pdfPages(T, r).map(p => Object.assign({}, p, { key: !!PDFT[T].key, exp: !!PDFT[T].exp })); doExport(t.dataset.f || 'pdf', { pages, file: r.file }); } break; }
@@ -1130,6 +1137,16 @@ function shareMenu(btn, o) {
   m.style.top = Math.min(window.innerHeight - m.offsetHeight - 8, r.bottom + 6) + 'px';
   m.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw)) + 'px';
   setTimeout(() => { document.addEventListener('click', closeShareOut, true); document.addEventListener('keydown', closeShareKey, true); }, 0);
+}
+/* hide / show the filter column so the preview gets the whole width (remembered) */
+function railSet(mk, off) {
+  mk.classList.toggle('rail-off', off);
+  mk.querySelectorAll('.railbtn').forEach(b => { b.setAttribute('aria-pressed', String(off)); b.title = off ? 'Show the filters' : 'Hide the filters'; b.setAttribute('aria-label', b.title); });
+}
+function toggleRail(btn) {
+  const mk = btn.closest('.make'); if (!mk) return; const off = !mk.classList.contains('rail-off');
+  railSet(mk, off); try { localStorage.setItem('phynik-rail-off', off ? '1' : '0'); } catch (e) { /* not remembered */ }
+  setTimeout(rescale, 0); setTimeout(rescale, 200);
 }
 function toggleMax(btn) {
   const st = btn.closest('.stage'); if (!st) return;
@@ -1342,7 +1359,8 @@ document.addEventListener('keydown', e => {
 function buildShell() {
   const root = $('#app');
   root.innerHTML = '';
-  const tb = (k, text, on) => h('button', { type: 'button', class: 'tb', 'data-act': 'tab', 'data-k': k, 'aria-pressed': String(!!on), text });
+  const TBI = { qb: '<path d="M4 6h16M4 12h16M4 18h10"/>', pyq: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>', quiz: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>' };
+  const tb = (k, text, on) => h('button', { type: 'button', class: 'tb', 'data-act': 'tab', 'data-k': k, 'aria-pressed': String(!!on), html: '<svg class="tbi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (TBI[k] || '') + '</svg><span>' + text + '</span>' });
   root.append(
     h('div', { class: 'shell' },
       h('header', { class: 'topbar' },
@@ -1361,11 +1379,13 @@ function buildShell() {
         h('div', { id: 'viewQuiz', class: 'qzhost', hidden: true }),
         h('div', { id: 'viewSyl', class: 'sy-wrap', hidden: true }),
         h('div', { id: 'viewPortal', class: 'pt-wrap', hidden: true })),
-      h('footer', { class: 'app-foot', id: 'appFoot' },
-        h('span', { class: 'af-brand' }, 'Made with ', h('span', { class: 'af-heart', style: 'color:#e11d48', 'aria-label': 'love', text: '\u2665' }), ' by Nikhil'),
-        h('span', { class: 'af-ver', id: 'appFootSite' }),
-        h('span', { class: 'af-ver', id: 'appFootVer', text: 'Version ' + SITE_VERSION }),
-        h('span', { class: 'af-link', id: 'appFootLink' }))));
+      h('footer', { class: 'app-foot', id: 'appFoot' }, h('div', { class: 'af-in' },
+        h('span', { class: 'af-logo' }, h('img', { src: 'img/icon.png', alt: '', width: 24, height: 24 }), h('b', { text: 'PhyNik' }), h('span', { class: 'af-tag', text: 'IGCSE Physics question bank' })),
+        h('span', { class: 'af-brand' }, 'Made with ', h('span', { class: 'af-heart', style: 'color:#ff5a7a', 'aria-label': 'love', text: '\u2665' }), ' by Nikhil'),
+        h('span', { class: 'af-meta' },
+          h('span', { class: 'af-ver', id: 'appFootSite' }),
+          h('span', { class: 'af-ver', id: 'appFootVer', text: 'Version ' + SITE_VERSION }),
+          h('span', { class: 'af-link', id: 'appFootLink' }))))));
   if (!document.getElementById('app-fit-css')) { const fs2 = document.createElement('style'); fs2.id = 'app-fit-css'; fs2.textContent = 'html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}.tb-menu{max-width:100%}.katex-mathml{max-width:1px!important;overflow:hidden!important}'; document.head.appendChild(fs2); }
   if (!document.getElementById('app-foot-css')) { const st = document.createElement('style'); st.id = 'app-foot-css'; st.textContent = '.app-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;margin:28px auto 0;padding:14px 16px 20px;border-top:1px solid var(--color-border-line,rgba(128,128,128,.28));font-size:12px;line-height:1.4;letter-spacing:.02em;color:var(--color-fg-muted,#6b807f)}.app-foot .af-brand{font-weight:600;order:3;flex-basis:100%;text-align:center;margin-top:8px}.app-foot .af-ver::before{display:none!important}.app-foot .af-ver:not(:empty)::before,.app-foot .af-link:not(:empty)::before{content:"|";margin-right:14px;opacity:.45}.app-foot .qb-sstat-link{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border-bottom:1px dotted currentColor;padding:0}.app-foot .qb-sstat-link:hover{color:var(--color-fg,#111);border-bottom-style:solid}'; document.head.append(st); }
 }
@@ -1463,6 +1483,14 @@ async function qbInit() {
     host.innerHTML = '<div id="dash-root">' + html + '</div>';
     const sc = document.createElement('script'); sc.textContent = js; document.head.append(sc);
     await window.__qbStart();
+    { /* hide / show the filter column on the Question Bank (remembered) */
+      const lay = host.querySelector('.qb-layout'), tb = host.querySelector('.qb-sbtoggle');
+      if (lay && tb) {
+        const set = off => { lay.classList.toggle('sb-off', off); tb.setAttribute('aria-pressed', String(off)); tb.title = off ? 'Show the filters' : 'Hide the filters'; tb.querySelector('span').textContent = off ? 'Show filters' : 'Hide filters'; };
+        let off = false; try { off = localStorage.getItem('phynik-sb-off') === '1'; } catch (e) { /* default */ }
+        set(off); tb.addEventListener('click', () => { off = !off; set(off); try { localStorage.setItem('phynik-sb-off', off ? '1' : '0'); } catch (e) { /* not remembered */ } });
+      }
+    }
     document.querySelectorAll('#tiles .qb-trow').forEach(r => { const t = r.querySelector('.qb-tile'); if (t && /\D0$/.test(t.textContent.trim())) r.remove(); });
   } catch (e) { qbLoaded = false; host.textContent = 'The question bank did not load. Refresh the page.'; }
 }

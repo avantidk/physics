@@ -48,3 +48,32 @@
 .sq table.dt{border-collapse:collapse;margin:6px 0 8px;max-width:100%;font-size:.95em}
 .sq table.dt th,.sq table.dt td{border:1px solid #333;padding:3px 9px;text-align:center}
 .sq table.dt th{background:#e8f0ef;font-weight:700}
+
+
+/* ---------- polish: menu bar, footer, spacing ---------- */
+@media (min-width:641px){
+  html body .topbar{height:72px;min-height:72px}
+  html body .tb-logo{height:48px!important;top:calc(50% - 24px)!important}
+  html body .tb-theme{top:calc(50% - 20px)!important}
+}
+html body .tb-menu{background:rgba(255,255,255,.09)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 18px rgba(3,30,29,.22)}
+html body .tb-menu .tb{display:inline-flex;align-items:center;gap:7px}
+html body .tb-menu .tb .tbi{flex:none;opacity:.85}
+html body .tb-menu .tb[aria-pressed="true"] .tbi{opacity:1}
+html body .tb-theme{transition:background .18s ease,transform .18s ease}html body .tb-theme:hover{transform:translateY(-1px)}
+html body .main{padding-top:20px}
+@media (max-width:640px){html body .tb-menu .tb{justify-content:center;gap:5px}html body .tb-menu .tb .tbi{width:15px;height:15px}}
+
+html body footer.app-foot{display:block;margin:34px 0 0;padding:0;border:0;position:relative;background:linear-gradient(170deg,var(--navy) 0%,var(--navy-2) 100%);color:#b6e4e2;font-size:13px;letter-spacing:.01em}
+html body footer.app-foot::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--gold) 18%,var(--gold-deep) 50%,var(--gold) 82%,transparent);opacity:.9}
+.app-foot .af-in{max-width:1320px;margin:0 auto;padding:16px clamp(14px,3vw,32px);display:flex;align-items:center;justify-content:space-between;gap:10px 22px;flex-wrap:wrap}
+.app-foot .af-logo{display:inline-flex;align-items:center;gap:9px;color:#fff}
+.app-foot .af-logo img{border-radius:7px;display:block}
+.app-foot .af-logo b{font-family:var(--font-head);font-size:17px;font-weight:600}
+.app-foot .af-tag{color:#9bd3d0;font-size:12px;padding-left:11px;border-left:1px solid rgba(255,255,255,.22)}
+html body .app-foot .af-brand{order:0;flex:0 1 auto;margin:0;font-weight:500;color:#d3f1f0}
+.app-foot .af-meta{display:inline-flex;align-items:center;gap:8px}
+html body .app-foot .af-ver{padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);font-size:11.5px;font-weight:600;color:#d3f1f0}
+html body .app-foot .af-ver::before{display:none!important}
+.app-foot .af-ver:empty{display:none}
+@media (max-width:640px){.app-foot .af-in{flex-direction:column;text-align:center;gap:8px}.app-foot .af-tag{display:none}}

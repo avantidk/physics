@@ -67,7 +67,8 @@ function loadData() {
     const byId = {}; qs.forEach(q => { byId[q.id] = q; });
     const papers = {}; qs.forEach(q => { (papers[q.paper] = papers[q.paper] || []).push(q); });
     const plist = Object.keys(papers).map(code => ({ code, qs: papers[code].slice().sort((a, b) => a.qno - b.qno) })).sort((a, b) => paperRank(b.code, b.qs[0].year) - paperRank(a.code, a.qs[0].year) || b.code.localeCompare(a.code));
-    return (D = { qs, byId, chMap, papers: plist });
+    const dropped = {}; raw.forEach(q => { if (q.type === 'MCQ' && !(/^[A-D]$/.test(q.answer) && Array.isArray(q.options) && q.options.length >= 2)) dropped[q.year] = (dropped[q.year] || 0) + 1; });
+    return (D = { qs, byId, chMap, papers: plist, dropped });
   }).catch(e => { DP = null; throw e; }));
 }
 function figs() { return window.__getFigs ? window.__getFigs() : (FIGP || (FIGP = getJson('qb/data/figures.json').catch(e => { FIGP = null; throw e; }))); }
@@ -123,25 +124,28 @@ function css() {
   if (document.getElementById('qz-css')) return;
   const st = h('style'); st.id = 'qz-css';
   st.textContent = `
-.qz{max-width:1040px;margin:0 auto;padding:22px clamp(12px,3vw,24px) 40px;color:var(--body)}
+.qz{max-width:1120px;margin:0 auto;padding:16px clamp(12px,3vw,24px) 28px;color:var(--body)}
 .qz h2,.qz h3,.qz-res h2,.qz-res h3,.qz-pal h3,.qz-md h3{font-family:var(--font-head)}
 .qz h2{font-size:clamp(1.5rem,3.4vw,2rem);margin:0 0 4px;color:var(--head)}.qz h3{margin:0 0 6px;color:var(--head)}
-.qz-sub{margin:0 0 20px;color:var(--muted)}
+.qz-sub{margin:0 0 14px;color:var(--muted)}
+.qz h2::after{content:"";display:block;width:44px;height:3px;margin-top:7px;border-radius:2px;background:linear-gradient(90deg,var(--gold,#f2b134),var(--gold-deep,#d89a1c))}
+.qz-block::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}.qz-block{position:relative}
+.qz-papers{gap:10px}.qz-paper{padding:12px 14px;border-radius:12px}.qz-paper b{font-size:1rem}
 .qz-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.qz-block{display:flex;flex-direction:column;gap:8px;text-align:left;padding:24px;border:1px solid var(--rule);border-radius:var(--r,14px);background:var(--panel);color:inherit;font:inherit;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+.qz-block{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px 20px;border:1px solid var(--rule);border-radius:var(--r,14px);background:var(--panel);color:inherit;font:inherit;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
 .qz-block:hover,.qz-block:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}
-.qz-block .qz-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--accent-soft);color:var(--accent)}
+.qz-block .qz-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
 .qz-block b{font-family:var(--font-head);font-size:1.25rem;color:var(--head)}.qz-block span.d{color:var(--muted);line-height:1.45}.qz-block .go{margin-top:auto;color:var(--accent);font-weight:600}
 .qz-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;padding:6px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--panel);color:var(--body);font:inherit;cursor:pointer}
 .qz-back:hover{border-color:var(--accent)}
-.qz-papers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.qz-papers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
 .qz-paper{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:inherit;font:inherit;cursor:pointer}
 .qz-paper:hover,.qz-paper:focus-visible{border-color:var(--accent);outline:none;box-shadow:var(--shadow)}
 .qz-paper b{font-size:1.05rem;color:var(--head)}.qz-paper .s{color:var(--muted);font-size:.9rem}.qz-paper .mx{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .qz-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .qz-pill.L1,.qz-pill.ok{background:#e1f6ea;color:#17794a}.qz-pill.L2{background:#fdf0d8;color:#9a6208}.qz-pill.L3,.qz-pill.bad{background:#fde6dd;color:#b4471d}.qz-pill.skip{background:var(--field);color:var(--muted)}
-.qz-card{padding:18px;border:1px solid var(--rule);border-radius:var(--r,14px);background:var(--panel);box-shadow:var(--shadow-sm,none);margin:0 0 14px}
-.qz-fld{margin:0 0 16px}.qz-fld>label,.qz-fld>.l{display:block;margin:0 0 6px;font-weight:600;color:var(--head)}
+.qz-card{padding:14px 16px;border:1px solid var(--rule);border-radius:var(--r,14px);background:var(--panel);box-shadow:var(--shadow-sm,none);margin:0 0 12px}
+.qz-fld{margin:0 0 10px}.qz-fld>label,.qz-fld>.l{display:block;margin:0 0 6px;font-weight:600;color:var(--head)}
 .qz-chips{display:flex;flex-wrap:wrap;gap:8px}
 .qz-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--rule);border-radius:999px;background:var(--field);color:var(--body);font:inherit;font-size:.92rem;cursor:pointer}
 .qz-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.qz-chip:disabled{opacity:.4;cursor:not-allowed}
@@ -151,7 +155,7 @@ function css() {
 .qz-chlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:6px 12px;max-height:280px;overflow:auto;padding:10px;border:1px solid var(--rule);border-radius:10px;background:var(--field)}
 .qz-chlist label{display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer}.qz-chlist label.off{opacity:.4;cursor:not-allowed}.qz-chlist .cn{margin-left:auto;color:var(--muted);font-size:.85rem}
 .qz-link{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:2px 6px}
-.qz-num{width:92px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--field);color:var(--ink);font:inherit}
+.qz-num{width:84px!important;flex:none;padding:6px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--field);color:var(--ink);font:inherit}
 .qz-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.qz-hint{color:var(--muted);font-size:.9rem}
 .qz-btn{padding:11px 20px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--body);font:inherit;font-weight:600;cursor:pointer}
 .qz-btn:hover:not(:disabled){border-color:var(--accent)}.qz-btn:disabled{opacity:.45;cursor:not-allowed}
@@ -161,7 +165,7 @@ function css() {
 .qz-note{padding:10px 14px;border-radius:10px;background:var(--accent-soft);color:var(--body);margin:0 0 14px}.qz-note.bad{background:#fde6dd;color:#7a2c0e}
 .qz-agree{display:flex;align-items:center;gap:10px;margin:14px 0;font-weight:600;color:var(--head);cursor:pointer}
 .qz-hist{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);margin:0 0 8px}.qz-hist b{color:var(--head)}.qz-hist .sp{flex:1}
-.qz-m .katex{font-size:1.06em}.qz-fig{display:block;max-width:100%;height:auto;margin:10px 0;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:6px}
+.qz-m .katex{font-size:1.06em}.qz-fig{display:block;max-width:100%;height:auto;margin:10px auto;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:6px}
 .qz-tblwrap{overflow:auto;margin:8px 0}.qz-tbl{border-collapse:collapse}.qz-tbl th,.qz-tbl td{border:1px solid var(--rule);padding:6px 12px;text-align:left}.qz-tbl th{background:var(--field)}
 .qz-line{margin:0 0 8px;line-height:1.6}
 /* ---- the test itself: covers the whole screen ---- */
@@ -254,7 +258,16 @@ html.qz-lock,html.qz-lock body{overflow:hidden!important}
   body.qz-printing .qz-printpages{display:block}
   .qz-printpages img{display:block;width:210mm;height:297mm;break-after:page;page-break-after:always}
   .qz-printpages img:last-child{break-after:auto;page-break-after:auto}
-}`;
+}.qz-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.qz-colB{position:sticky;top:12px}
+.qz-chhead{margin:-2px 0 6px;gap:6px}.qz-chhead .qz-hint{margin-left:auto;font-size:.82rem}
+.qz-chlist{max-height:340px;gap:4px 12px;padding:8px 10px}
+.qz-sfld{margin:0 0 12px}.qz-sfld>.l{display:block;margin:0 0 6px;font-weight:600;color:var(--head)}.qz-sfld .qz-chips{gap:6px}.qz-sfld .qz-chip{padding:5px 11px;font-size:.86rem}.qz-sfld .qz-hint{display:block;margin-top:5px;font-size:.84rem}
+.qz-shuf{cursor:pointer;font-size:.92rem}
+.qz-drop{margin:-4px 0 12px;font-size:.84rem;line-height:1.4;padding-left:2px}
+.qz-note{margin:0 0 8px}
+@media(max-width:860px){.qz-cols{grid-template-columns:1fr}.qz-colB{position:static}}
+`;
   document.head.append(st);
 }
 
@@ -341,6 +354,8 @@ function customForm() {
   const nIn = h('input', { type: 'number', class: 'qz-num', min: '1', 'aria-label': 'Number of questions', oninput: () => { F.n = Math.max(0, Math.floor(+nIn.value || 0)); refresh(true); }, onchange: () => refresh() });
   const mIn = h('input', { type: 'number', class: 'qz-num', min: '1', max: '300', 'aria-label': 'Time in minutes', oninput: () => { F.min = Math.max(0, Math.floor(+mIn.value || 0)); F.minAuto = false; refresh(true); }, onchange: () => { F.min = Math.min(300, Math.max(1, F.min || 1)); refresh(); } });
   const poolEl = h('p', { class: 'qz-note', role: 'status' }), sugEl = h('span', { class: 'qz-hint' });
+  const dropEl = h('p', { class: 'qz-hint qz-drop' });   /* why a year can show one question less than the paper had */
+  dropEl.textContent = Object.keys(D.dropped || {}).sort().map(y => { const n = D.dropped[y], c = D.qs.filter(q => String(q.year) === y).length; return n + (n === 1 ? ' question was' : ' questions were') + ' dropped from the ' + y + ' papers by IGCSE, so ' + y + ' shows ' + c + ' questions.'; }).join(' '); dropEl.hidden = !dropEl.textContent;
   const nChips = h('div', { class: 'qz-chips' }), mChips = h('div', { class: 'qz-chips' });
   [10, 20, 30, 40].forEach(n => nChips.append(h('button', { type: 'button', class: 'qz-chip', onclick: () => { F.n = n; refresh(); } }, String(n))));
   const allBtn = h('button', { type: 'button', class: 'qz-chip' }); nChips.append(allBtn);
@@ -377,12 +392,14 @@ function customForm() {
     const picked = F.shuffle ? shuffle(p).slice(0, F.n) : p.slice(0, F.n);
     return { mode: 'custom', title: 'Custom test', subtitle: describe(), qs: picked, minutes: F.min, back: customForm };
   }
+  const filtersCard = h('div', { class: 'qz-card' }, grpEls);
+  const chaptersCard = h('div', { class: 'qz-card' }, fld('Chapters', [h('div', { class: 'qz-row qz-chhead' }, h('button', { type: 'button', class: 'qz-link', onclick: () => { chItems.forEach(i => { if (!i.cb.disabled) F.ch.add(i.c.code); }); refresh(); } }, 'Select all'), h('button', { type: 'button', class: 'qz-link', onclick: () => { F.ch.clear(); refresh(); } }, 'Clear'), h('span', { class: 'qz-hint', text: 'Pick none to include every chapter.' })), h('div', { class: 'qz-chlist' }, chItems.map(i => i.lab))]));
+  const settingsCard = h('div', { class: 'qz-card qz-set' },
+    h('div', { class: 'qz-sfld' }, h('span', { class: 'l', text: 'Number of questions' }), h('div', { class: 'qz-row' }, nIn, nChips)),
+    h('div', { class: 'qz-sfld' }, h('span', { class: 'l', text: 'Time allowed (minutes)' }), h('div', { class: 'qz-row' }, mIn, mChips), sugEl),
+    h('label', { class: 'qz-row qz-shuf' }, shuf, h('span', { text: 'Mix the questions in random order' })));
   show(backBtn('Quiz', home), h('h2', { text: 'Create Your Own' }), h('p', { class: 'qz-sub', text: 'Tell us what you want to practise. You will see the instructions before the test starts.' }),
-    h('div', { class: 'qz-card' }, grpEls),
-    h('div', { class: 'qz-card' }, fld('Chapters', [h('div', { class: 'qz-row', style: 'margin:-2px 0 6px' }, h('button', { type: 'button', class: 'qz-link', onclick: () => { chItems.forEach(i => { if (!i.cb.disabled) F.ch.add(i.c.code); }); refresh(); } }, 'Select all'), h('button', { type: 'button', class: 'qz-link', onclick: () => { F.ch.clear(); refresh(); } }, 'Clear')), h('div', { class: 'qz-chlist' }, chItems.map(i => i.lab))], 'Pick none to include every chapter.')),
-    h('div', { class: 'qz-card' }, fld('Number of questions', [h('div', { class: 'qz-row' }, nIn, nChips)]), fld('Time allowed (minutes)', [h('div', { class: 'qz-row' }, mIn, mChips), sugEl]),
-      h('label', { class: 'qz-row', style: 'cursor:pointer' }, shuf, h('span', { text: 'Mix the questions in random order' }))),
-    poolEl, h('div', { class: 'qz-row' }, start));
+    h('div', { class: 'qz-cols' }, h('div', { class: 'qz-colA' }, filtersCard, chaptersCard), h('div', { class: 'qz-colB' }, settingsCard, poolEl, dropEl, h('div', { class: 'qz-row' }, start))));
   refresh();
 }
 
