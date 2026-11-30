@@ -582,7 +582,7 @@ async function buildCwPptx(PptxGenJS, JSZip, d, H) {
       } else if (SUBJ) {   /* theory: the text is cut where each figure belongs, so a figure sits on the slide of the line that refers to it */
         String(q.q).split(/\s*\{\{figure\}\}\s*/).forEach((seg, k) => {
           const ls = seg.split('\n').map(x => x.trim()).filter(Boolean);
-          ls.forEach((ln, j) => { const m = /^(.*?)\s*\[(\d+)\]\s*$/.exec(ln); out.push({ t: m && m[1] ? m[1] : ln, mk: m && m[1] ? m[2] : '', stem: true, gap: GAPQ, figAfter: j === ls.length - 1 && k < FGS.length ? k : undefined }); });   /* marks go to the right edge, bold */
+          ls.forEach((ln, j) => { const m = /^(.*?)\s*\[(\d+)\]\s*$/.exec(ln); out.push({ t: root.__boldLab ? root.__boldLab(m && m[1] ? m[1] : ln) : (m && m[1] ? m[1] : ln), mk: m && m[1] ? m[2] : '', stem: true, gap: GAPQ, figAfter: j === ls.length - 1 && k < FGS.length ? k : undefined }); });   /* marks go to the right edge, bold */
           if (!ls.length && k < FGS.length) out.push({ t: ' ', stem: true, gap: GAPQ, figAfter: k });
         });
       } else out.push({ t: QT, stem: true, gap: GAPQ });

@@ -2,10 +2,12 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '45';   /* website version: matches the published version number */
+const SITE_VERSION = '46';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
+/* theory questions: the part labels at the start of a line, (a) (b) ... and (i) (ii) ..., in bold so the parts are easy to see */
+window.__boldLab = function (line) { return String(line).replace(/^(\s*)(\((?:[a-z]|[ivx]+)\))(\s+\((?:[a-z]|[ivx]+)\))?(?=\s|$)/, (m, sp, a, b) => sp + '**' + a + '**' + (b ? ' **' + b.trim() + '**' : '')); };
 /* on-screen size of a figure: scaled to fit between a minimum and a maximum (aspect ratio kept; the maximum wins), so a figure is never huge or tiny */
 window.__figSz = function (w, h) {
   const MAXW = 320, MAXH = 220, MINW = 140, MINH = 80; w = Number(w) || 160; h = Number(h) || 120;
@@ -211,7 +213,7 @@ function buildTheory(q, n) {
   const kids = []; let fi = q._figOff || 0;
   const lineEl = text => {
     const m = MARKS_RE.exec(text), row = h('div', { class: 'tl' }), t = h('span', { class: 't' });
-    t.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(m ? m[1] : text))); row.append(t);
+    t.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(window.__boldLab(m ? m[1] : text)))); row.append(t);
     if (m) row.append(h('b', { class: 'mk', text: '[' + m[2] + ']' }));
     return row;
   };

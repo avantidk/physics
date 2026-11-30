@@ -354,7 +354,8 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       var am = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(line.trim());
       if (am) { if (cur) out.push(para(cur, o)); out.push(am[1] === 'dots' ? ansDots() : ansGap(+am[2])); return; }
       var mkr = '', mkm = MARKS && line.trim() !== '{{figure}}' && /^(.*?)\s*\[(\d+)\]\s*$/.exec(line);   /* theory: marks at the right edge, bold */
-      if (mkm && mkm[1].trim()) { line = mkm[1]; mkr = '<w:r><w:tab/></w:r>' + wRun('[' + mkm[2] + ']', { b: 1 }); }
+      if (MARKS && window.__boldLab) line = window.__boldLab(line);   /* bold part labels */
+      if (mkm && mkm[1].trim()) { line = window.__boldLab && MARKS ? window.__boldLab(mkm[1]) : mkm[1]; mkr = '<w:r><w:tab/></w:r>' + wRun('[' + mkm[2] + ']', { b: 1 }); }
       if (line.trim() === '{{figure}}') { if (cur) out.push(para(cur, o)); var fgx = FIGQ[FIGI++] || null; if (fgx) out.push(para(wDrawing(fgx), { after: 60, jc: 'center' })); return; }
       segments(line).forEach(function (sg) {
         if (sg.t === 'text') boldParts(sg.v).forEach(function (bp) { cur += wRun(bp.s, bp.b ? { b: 1 } : null); });
@@ -691,6 +692,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       return (mt.pre.trim() ? richHtml(mt.pre, fig) : '') + '<table class="mt">' + rows + '</table>';
     }
     return String(fig ? figLines(s) : s).split('\n').map(function (line) {
+      if (mk && window.__boldLab) line = window.__boldLab(line);   /* theory: bold part labels */
       var mkm = mk && line.trim() !== '{{figure}}' && /^(.*?)\s*\[(\d+)\]\s*$/.exec(line);   /* theory: marks at the right edge, bold */
       if (mkm && mkm[1].trim()) return '<div class="ml"><span>' + richHtml(mkm[1]) + '</span><b>[' + mkm[2] + ']</b></div>';
       var am = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(line.trim());
@@ -994,6 +996,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   }
   function renderRich(target, s, fig, st) {
     st = st || { n: 0 };   /* st.n counts the figures drawn so far, so a question with several figures shows them in order */
+    if (st.marks && window.__boldLab) s = String(s).split('\n').map(window.__boldLab).join('\n');   /* theory: bold part labels */
     if (fig) s = String(s).replace(/\s*\{\{figure\}\}\s*/, '\n{{figure}}\n');
     /* matching questions: Column I and Column II side by side, row by row */
     var ls = String(s).split('\n'), c1 = -1, c2 = -1;
