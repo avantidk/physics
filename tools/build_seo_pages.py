@@ -185,9 +185,9 @@ def page(path, title, desc, h1, intro, main, crumbs, extra_ld=None, root='../../
 {main}
 </main>
 <footer class="foot"><div class="wrap">
+<p class="made">Made with <span aria-label="love">♥</span> by Nikhil</p>
 <p><a href="{root}">Question Bank</a> · <a href="{root}past-papers/">IGCSE Physics past papers</a> · <a href="{root}topics/">Physics topics</a> · <a href="{root}#quiz">Online quiz</a></p>
 <p class="small">Questions are from Cambridge IGCSE Physics (0625) past papers, &copy; Cambridge University Press &amp; Assessment, shown here for practice. PhyNik is not affiliated with Cambridge.</p>
-<p class="small">Made with <span aria-label="love">♥</span> by Nikhil</p>
 </div></footer>
 <script src="{root}assets/seo.js" defer></script>
 </body>
