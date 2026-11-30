@@ -35,6 +35,24 @@ def walk(d):
             rows=[['\n'.join(para(p,rels,None,d) for p in tc.findall(q('w:p'))) for tc in tr.findall(q('w:tc'))] for tr in ch.findall(q('w:tr'))]
             out.append(('t',rows))
     return out
+LINE = 480   # twips of answer space per writing line (about 8.5 mm)
+PART = re.compile(r'^\(([a-z]|[ivx]+)\)(\s|$)')
+def to_space(layout):
+    """No dotted lines: after each subpart, blank space by its marks (1 mark = 1 line, 2 = 3, 3 = 4, then 1.5 per mark)."""
+    out = []; pending = 0
+    def flush():
+        nonlocal pending
+        if pending: out.append('{{ans:gap:%d}}' % (pending * LINE)); pending = 0
+    for ln in layout.split('\n'):
+        t = ln.strip()
+        if t.startswith('{{ans:'): continue
+        if is_fill(ln) and not t.startswith('{{'): continue
+        if PART.match(t) or t == '{{figure}}' or t.startswith('{{tbl:'): flush()
+        out.append(ln)
+        m = re.search(r'\[(\d+)\]\s*$', ln) if not t.startswith('{{') else None
+        if m: pending = (3 * int(m[1])) // 2
+    flush()
+    return '\n'.join(out)
 def build(dirs):
     recs=[];figs={};bad=[]
     for d in dirs:
@@ -76,7 +94,7 @@ def build(dirs):
                 lay.append(nb(clean(txt)))
             # a dotted line paragraph also came out as ' ' text: handled above (dotted flag)
             qid='%s-%d'%(qq['paper'],qq['qno'])
-            layout='\n'.join(lay)
+            layout=to_space('\n'.join(lay))
             question='\n'.join(l for l in lay if not l.startswith('{{ans:') and not is_fill(l))
             mm=re.match(r'0625/(\d+)/([A-Z]/[A-Z])/(\d+)',qq['paper']); sess,mon=SES[mm[2]]; yr=2000+int(mm[3])
             code='P%d'%qq['chnum']

@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '44';   /* website version: matches the published version number */
+const SITE_VERSION = '45';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -218,7 +218,7 @@ function buildTheory(q, n) {
   String(q.ly || q.q).split('\n').forEach(line => {
     const tl = line.trim(); if (!tl) return;
     let m = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(tl);
-    if (m) { kids.push(m[1] === 'dots' ? h('div', { class: 'aln' }) : h('div', { style: 'height:' + Math.round(Math.min(6000, +m[2]) / 15) + 'px' })); return; }
+    if (m) { kids.push(m[1] === 'dots' ? h('div', { class: 'aln' }) : h('div', { style: 'height:' + Math.round(Math.min(12000, +m[2]) / 15) + 'px' })); return; }
     if (tl === '{{figure}}') { const f = window.__figNth(q.f, fi++); if (f) { const fz = window.__figSz(f.w, f.h); kids.push(h('img', { class: 'fig', alt: 'Diagram for IGCSE Physics question ' + q.i, src: figSrc(f), width: fz.w, height: fz.h })); } return; }
     m = /^\{\{tbl:([\s\S]*)\}\}$/.exec(tl);
     if (m) { const rows = m[1].split('\x1e').map(r => r.split('\x1f')); kids.push(h('table', { class: 'dt' }, rows.map((r, ri) => h('tr', {}, r.map(c => { const cell = h(ri ? 'td' : 'th'); cell.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(c))); return cell; }))))); return; }

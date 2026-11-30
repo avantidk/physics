@@ -308,7 +308,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   }
   /* theory answer space: a full-width dotted line, and a plain gap (twips) */
   function ansDots() { return '<w:p><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + (W_PAGE - 120) + '"/></w:tabs><w:spacing w:before="200" w:after="40"/><w:ind w:left="360"/></w:pPr><w:r><w:tab/></w:r></w:p>'; }
-  function ansGap(tw) { return '<w:p><w:pPr><w:spacing w:before="' + Math.max(0, Math.min(6000, tw | 0)) + '" w:after="0"/></w:pPr></w:p>'; }
+  function ansGap(tw) { return '<w:p><w:pPr><w:spacing w:before="' + Math.max(0, Math.min(12000, tw | 0)) + '" w:after="0"/></w:pPr></w:p>'; }
   function pageBreak() { return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
   function wDrawing(f) {
     var k = Math.min(1, 430 / f.w, 330 / f.h);   /* a figure never takes more than about half a page */
@@ -694,7 +694,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       var mkm = mk && line.trim() !== '{{figure}}' && /^(.*?)\s*\[(\d+)\]\s*$/.exec(line);   /* theory: marks at the right edge, bold */
       if (mkm && mkm[1].trim()) return '<div class="ml"><span>' + richHtml(mkm[1]) + '</span><b>[' + mkm[2] + ']</b></div>';
       var am = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(line.trim());
-      if (am) return am[1] === 'dots' ? '<div class="aln"></div>' : '<div class="gp" style="height:' + Math.round(Math.min(6000, +am[2]) / 15) + 'px"></div>';
+      if (am) return am[1] === 'dots' ? '<div class="aln"></div>' : '<div class="gp" style="height:' + Math.round(Math.min(12000, +am[2]) / 15) + 'px"></div>';
       var tm = /^\{\{tbl:([\s\S]*)\}\}$/.exec(line.trim());
       if (tm) return '<table class="dt">' + window.__tblRows(tm[1]).map(function (r, ri) { return '<tr>' + r.map(function (c) { var t = ri ? 'td' : 'th'; return '<' + t + '>' + richHtml(c) + '</' + t + '>'; }).join('') + '</tr>'; }).join('') + '</table>';
       if (line.trim() === '{{figure}}') { var fg = window.__figNth ? window.__figNth(fig, fi++) : (fi++ ? null : fig); return fg && fg.svg ? '<div class="fig" style="margin:6px 0">' + window.__qbSafeSvg(fg.svg).replace(/<svg /, '<svg style="width:' + (window.__figSz ? window.__figSz(fg.w, fg.h).w : (Number(fg.w) || 160)) + 'px;height:' + (window.__figSz ? window.__figSz(fg.w, fg.h).h : (Number(fg.h) || 120)) + 'px" ') + '</div>' : '' }
