@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '52';   /* website version: matches the published version number */
+const SITE_VERSION = '53';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -219,6 +219,13 @@ function buildTheory(q, n) {
   };
   String(q.ly || q.q).split('\n').forEach(line => {
     const tl = line.trim(); if (!tl) return;
+    const fm = /^\{\{ans:fill:([\s\S]*)\}\}$/.exec(tl);
+    if (fm) {   /* the printed paper's answer line: label = ........ unit, with the marks at the right end */
+      const [lab, unit, mk] = fm[1].split('\x1f'), row = h('div', { class: 'afl' + (/=/.test(lab) ? ' ind' : '') });
+      const put = (cls, tx) => { const e = h('span', { class: cls }); e.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(tx))); return e; };
+      if (lab) row.append(put('al', lab)); row.append(h('span', { class: 'adt' })); if (unit) row.append(put('au', unit)); if (mk) row.append(h('b', { class: 'mk', text: '[' + mk + ']' }));
+      kids.push(row); return;
+    }
     let m = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(tl);
     if (m) { kids.push(m[1] === 'dots' ? h('div', { class: 'aln' }) : h('div', { style: 'height:' + Math.round(Math.min(12000, +m[2]) / 15) + 'px' })); return; }
     if (tl === '{{figure}}') { const f = window.__figNth(q.f, fi++); if (f) { const fz = window.__figSz(f.w, f.h); kids.push(h('img', { class: 'fig', alt: 'Diagram for IGCSE Physics question ' + q.i, src: figSrc(f), width: fz.w, height: fz.h })); } return; }

@@ -304,7 +304,15 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   }
   function para(inner, o) {
     o = o || {};
-    return '<w:p><w:pPr>' + (o.keepNext ? '<w:keepNext/>' : '') + (o.tabR ? '<w:tabs><w:tab w:val="right" w:pos="' + W_PAGE + '"/></w:tabs>' : '') + '<w:spacing w:before="0" w:after="' + (o.after != null ? o.after : 40) + '"/>' + (o.ind ? '<w:ind w:left="' + o.ind + '"/>' : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + inner + '</w:p>';
+    return '<w:p><w:pPr>' + (o.keepNext ? '<w:keepNext/>' : '') + (o.tabsXml || (o.tabR ? '<w:tabs><w:tab w:val="right" w:pos="' + W_PAGE + '"/></w:tabs>' : '')) + '<w:spacing w:before="0" w:after="' + (o.after != null ? o.after : 40) + '"/>' + (o.ind ? '<w:ind w:left="' + o.ind + '"/>' : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + inner + '</w:p>';
+  }
+  /* theory answer line as printed: label, dotted run, unit, then the marks at the right end */
+  function inlineRuns(text) { var r = ''; segments(String(text)).forEach(function (sg) { if (sg.t === 'text') boldParts(sg.v).forEach(function (bp) { r += wRun(bp.s, bp.b ? { b: 1 } : null); }); else r += '<m:oMath>' + texToOmml(sg.v) + '</m:oMath>'; }); return r; }
+  function fillWord(p) {
+    var lab = p[0] || '', unit = p[1] || '', mk = p[2] || '', p1 = W_PAGE - (mk ? 1000 : 600);
+    var tabs = '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + p1 + '"/>' + (mk ? '<w:tab w:val="right" w:pos="' + W_PAGE + '"/>' : '') + '</w:tabs>';
+    var inner = (lab ? inlineRuns(lab + ' ') : '') + '<w:r><w:tab/></w:r>' + (unit ? inlineRuns(' ' + unit) : '') + (mk ? '<w:r><w:tab/></w:r>' + wRun('[' + mk + ']', { b: 1 }) : '');
+    return '<w:p><w:pPr>' + tabs + '<w:spacing w:before="160" w:after="120"/><w:ind w:left="' + (/=/.test(lab) ? 3600 : 360) + '"/></w:pPr>' + inner + '</w:p>';
   }
   /* theory answer space: a full-width dotted line, and a plain gap (twips) */
   function ansDots() { return '<w:p><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + (W_PAGE - 120) + '"/></w:tabs><w:spacing w:before="200" w:after="40"/><w:ind w:left="360"/></w:pPr><w:r><w:tab/></w:r></w:p>'; }
@@ -351,6 +359,8 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       var cur = li === 0 && prefix ? prefix : '';
       var tm = /^\{\{tbl:([\s\S]*)\}\}$/.exec(line.trim());
       if (tm) { if (cur) out.push(para(cur, o)); out.push(tblWord(window.__tblRows(tm[1]))); return; }
+      var fm = /^\{\{ans:fill:([\s\S]*)\}\}$/.exec(line.trim());
+      if (fm) { if (cur) out.push(para(cur, o)); out.push(fillWord(fm[1].split('\x1f'))); return; }
       var am = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(line.trim());
       if (am) { if (cur) out.push(para(cur, o)); out.push(am[1] === 'dots' ? ansDots() : ansGap(+am[2])); return; }
       var mkr = '', mkm = MARKS && line.trim() !== '{{figure}}' && /^(.*?)\s*\[(\d+)\]\s*$/.exec(line);   /* theory: marks at the right edge, bold */
@@ -695,6 +705,8 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       if (mk && window.__boldLab) line = window.__boldLab(line);   /* theory: bold part labels */
       var mkm = mk && line.trim() !== '{{figure}}' && /^(.*?)\s*\[(\d+)\]\s*$/.exec(line);   /* theory: marks at the right edge, bold */
       if (mkm && mkm[1].trim()) return '<div class="ml"><span>' + richHtml(mkm[1]) + '</span><b>[' + mkm[2] + ']</b></div>';
+      var fm = /^\{\{ans:fill:([\s\S]*)\}\}$/.exec(line.trim());
+      if (fm) { var fp = fm[1].split('\x1f'); return '<div class="afl' + (/=/.test(fp[0]) ? ' ind' : '') + '">' + (fp[0] ? '<span>' + richHtml(fp[0]) + '</span>' : '') + '<span class="adt"></span>' + (fp[1] ? '<span>' + richHtml(fp[1]) + '</span>' : '') + (fp[2] ? '<b>[' + fp[2] + ']</b>' : '') + '</div>'; }
       var am = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(line.trim());
       if (am) return am[1] === 'dots' ? '<div class="aln"></div>' : '<div class="gp" style="height:' + Math.round(Math.min(12000, +am[2]) / 15) + 'px"></div>';
       var tm = /^\{\{tbl:([\s\S]*)\}\}$/.exec(line.trim());
@@ -704,7 +716,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
         if (sg.t === 'text') return boldParts(sg.v).map(function (bp) { return bp.b ? '<b>' + esc(bp.s) + '</b>' : esc(bp.s); }).join('');
         try { return window.__mh(sg.v, sg.display); } catch (e) { return esc(sg.v); }
       }).join('');
-    }).join('<br>').replace(/<br>(?=<div class="(?:aln|gp|ml)")/g, '').replace(/(<div class="(?:aln|gp)"[^>]*><\/div>)<br>/g, '$1').replace(/(<\/b><\/div>)<br>/g, '$1');
+    }).join('<br>').replace(/<br>(?=<div class="(?:aln|gp|ml|afl)[ "])/g, '').replace(/(<div class="(?:aln|gp)"[^>]*><\/div>)<br>/g, '$1').replace(/(<\/div>)<br>/g, '$1');
   }
   function optionsHtml(opts) {
     var cols = optCols(opts);
@@ -734,7 +746,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     return '<div class="key">' + qs.slice(from, to).map(function (x) { return '<div><b>' + x.n + '.</b> ' + esc(x.q.answer || '—') + '</div>'; }).join('') + '</div>';
   }
   /* CSS scoped to .qbp (PDF pages) — also used, unscoped, by the print-file fallback */
-  var PCSS = '.fig{text-align:center}.fig svg{display:inline-block}.ml{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.ml>span{min-width:0}.ml>b{white-space:nowrap}.aln{height:26px;border-bottom:1.5px dotted #000;margin:0 0 0 16px}.gp{display:block}.tot{text-align:right;font-weight:700;margin:4px 0 2px}.sch{margin-top:8px}.sch-h{font-weight:700;margin:0 0 4px}.sch-t td.l{text-align:left!important;vertical-align:top}.sch-t td:nth-child(1){width:70px}.sch-t td:nth-child(2){width:90px}' + 'table.dt{border-collapse:collapse;margin:6px 0}table.dt td,table.dt th{border:1px solid #222;padding:3px 10px;text-align:center}table.dt th{background:#e8f0ef;font-weight:700}' + '.qbp .katex-html{display:none!important}.qbp{font-family:Arial,Helvetica,"Segoe UI",sans-serif;font-size:14px;line-height:1.55;color:#000;background:#fff}' +
+  var PCSS = '.afl{display:flex;align-items:baseline;gap:6px;margin:2px 0 8px}.afl.ind{margin-left:34%}.afl .adt{flex:1 1 auto;min-width:36px;border-bottom:1.5px dotted #000;transform:translateY(-3px)}.afl span{white-space:nowrap}.afl>b{white-space:nowrap}.fig{text-align:center}.fig svg{display:inline-block}.ml{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.ml>span{min-width:0}.ml>b{white-space:nowrap}.aln{height:26px;border-bottom:1.5px dotted #000;margin:0 0 0 16px}.gp{display:block}.tot{text-align:right;font-weight:700;margin:4px 0 2px}.sch{margin-top:8px}.sch-h{font-weight:700;margin:0 0 4px}.sch-t td.l{text-align:left!important;vertical-align:top}.sch-t td:nth-child(1){width:70px}.sch-t td:nth-child(2){width:90px}' + 'table.dt{border-collapse:collapse;margin:6px 0}table.dt td,table.dt th{border:1px solid #222;padding:3px 10px;text-align:center}table.dt th{background:#e8f0ef;font-weight:700}' + '.qbp .katex-html{display:none!important}.qbp{font-family:Arial,Helvetica,"Segoe UI",sans-serif;font-size:14px;line-height:1.55;color:#000;background:#fff}' +
     '.qbp .h1{font-size:20px;font-weight:700;margin:0}.qbp .meta{font-size:10.5px;color:#777;margin-bottom:2px}' +
     '.qbp .qt{margin-bottom:4px}.qbp .ops{display:grid;gap:2px 14px;margin-left:16px}.qbp .ops.c4{grid-template-columns:repeat(4,1fr)}.qbp .ops.c2{grid-template-columns:repeat(2,1fr)}.qbp .ops.c1{grid-template-columns:1fr}' +
     '.qbp .op{min-width:0}.qbp .ans{margin-top:3px}.qbp .keyh{font-size:17px;font-weight:700}.qbp .key{display:grid;grid-template-columns:repeat(6,1fr);gap:4px 12px}' +

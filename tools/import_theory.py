@@ -55,22 +55,51 @@ def dashboard_text(lay):
         if ln.strip().startswith('{{ans:') or is_pure_fill(ln): continue
         out.append(strip_blank(ln))
     return '\n'.join(out)
+SEP = '\x1f'
+def split_blank(txt):
+    """'label = ............ unit' -> (label, unit); works for plain text and for a maths phrase \\( ... \\)."""
+    t = txt.strip()
+    if t.startswith('\\(') and t.endswith('\\)'):
+        M = t[2:-2]; m = re.search(r'\.{6,}', M)
+        if not m: return t, ''
+        left, right = M[:m.start()], M[m.end():]
+        op = re.search(r'(\{?\\mathrm\{)$', left)
+        if op:
+            left = left[:op.start()]
+            right = right[1:] if right.startswith('}') else op.group(1) + right
+        right = re.sub(r'\\mathrm\{\.{6,}\}', '', right)
+        lab = '\\(' + left + '\\)' if left.strip() else ''
+        unit = '\\(' + right + '\\)' if right.strip() not in ('', '}') else ''
+        return lab, unit
+    parts = re.split(r'\.{6,}', t)
+    return parts[0].strip(), (parts[1].strip() if len(parts) > 1 else '')
+def inline_blank(ln):
+    """The answer blank written inside a question line, as (label, unit), or None."""
+    p = ln.replace('\\(', '\x01').replace('\\)', '\x02')
+    m = re.search(r'\(([^()]*\.{6,}[^()]*)\)', p)
+    return split_blank(m.group(1).replace('\x01', '\\(').replace('\x02', '\\)')) if m else None
 def to_space(lay):
-    """Viewer / PDF / Word text: no writing lines; answer blanks (labelled) are kept; blank space after each subpart by its marks
-    (1 mark = 1 line, 2 = 3, 3 = 4, then 1.5 per mark). The labelled blank goes at the end of the subpart, after the space."""
-    out = []; pending = 0; fills = []
+    """Viewer / PDF / Word text, laid out like the printed paper: the question; blank space by its marks (1 mark = 1 line, 2 = 3,
+    3 = 4, then 1.5 per mark); then the answer line(s) with a dotted run, and the marks at the right end of the last one.
+    A subpart without an answer blank keeps its marks at the right end of the question line. No plain writing lines."""
+    out = []; st = {'mk': 0, 'idx': None, 'fills': []}
     def flush():
-        nonlocal pending, fills
-        if pending: out.append('{{ans:gap:%d}}' % (pending * LINE)); pending = 0
-        out.extend(fills); fills = []
+        mk, idx, fills = st['mk'], st['idx'], st['fills']
+        if fills and mk and idx is not None: out[idx] = re.sub(r'\s*\[\d+\]\s*$', '', out[idx])   # the marks move to the answer line
+        if mk: out.append('{{ans:gap:%d}}' % (((3 * mk) // 2) * LINE))
+        for k, (lab, unit) in enumerate(fills):
+            out.append('{{ans:fill:%s}}' % SEP.join([lab, unit, str(mk) if (mk and k == len(fills) - 1) else '']))
+        st.update(mk=0, idx=None, fills=[])
     for ln in lay:
         t = ln.strip()
         if t.startswith('{{ans:'): continue
-        if is_pure_fill(ln): fills.append(ln); continue
         if PART.match(t) or t == '{{figure}}' or t.startswith('{{tbl:'): flush()
+        if is_pure_fill(ln): st['fills'].append(split_blank(ln)); continue
+        b = None if t.startswith('{{') else inline_blank(ln)
+        if b: st['fills'].append(b); ln = strip_blank(ln)
         out.append(ln)
         m = re.search(r'\[(\d+)\]\s*$', ln) if not t.startswith('{{') else None
-        if m: pending = (3 * int(m[1])) // 2
+        if m: st['mk'] = int(m[1]); st['idx'] = len(out) - 1
     flush()
     return '\n'.join(out)
 def parse_blob(blob):
