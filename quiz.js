@@ -131,6 +131,8 @@ function css() {
 .qz h2::after{content:"";display:block;width:44px;height:3px;margin-top:7px;border-radius:2px;background:linear-gradient(90deg,var(--gold,#f2b134),var(--gold-deep,#d89a1c))}
 .qz-block::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}.qz-block{position:relative}
 .qz-papers{gap:10px}.qz-paper{padding:12px 14px;border-radius:12px}.qz-paper b{font-size:1rem}
+.qz-pf{padding:12px 16px 4px}.qz-pfhead{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 10px}.qz-search{flex:1 1 260px;min-width:0;padding:8px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--field);color:var(--ink);font:inherit}.qz-search:focus{outline:2px solid var(--accent);outline-offset:1px}.qz-pcount{font-size:.88rem}.qz-pfhead .qz-link{margin-left:auto}
+.qz-paper .s{line-height:1.3}.qz-paper{gap:2px}
 .qz-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .qz-block{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px 20px;border:1px solid var(--rule);border-radius:var(--r,14px);background:var(--panel);color:inherit;font:inherit;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
 .qz-block:hover,.qz-block:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}
@@ -312,13 +314,37 @@ function paperLabel(code, qs) {
 }
 function minutesFor(n) { return Math.max(5, Math.min(300, Math.round(n * MIN_PER_Q))); }
 function paperList() {
+  /* filters (kept when you come back from the instructions): search, year, session and paper number */
+  const PF = S.pf || (S.pf = { year: new Set(), sess: new Set(), comp: new Set(), q: '' });
+  const info = D.papers.map(p => ({ p, year: String(p.qs[0].year), sess: p.qs[0].session, comp: p.code.split('/')[1] || '', l: paperLabel(p.code, p.qs) }));
+  const SESS = ['Feb/Mar', 'May/June', 'Oct/Nov'];
+  const vals = { year: [...new Set(info.map(x => x.year))].sort((a, b) => b - a), sess: SESS.filter(x => info.some(i => i.sess === x)), comp: [...new Set(info.map(x => x.comp))].sort() };
+  const GROUPS = [['year', 'Year', v => v], ['sess', 'Session', v => v], ['comp', 'Paper', v => 'Paper ' + v]];
+  const norm = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ok = (x, skip) => GROUPS.every(([g]) => g === skip || !PF[g].size || PF[g].has(x[g])) && (!PF.q || norm(x.p.code).includes(norm(PF.q)) || norm(x.l.line + ' ' + x.l.sub).includes(norm(PF.q)));
+  const chips = {};
+  const rows = GROUPS.map(([g, label, fmt]) => {
+    chips[g] = vals[g].map(v => { const cn = h('span', { class: 'cn' }), btn = h('button', { type: 'button', class: 'qz-chip', 'aria-pressed': 'false', onclick: () => { PF[g].has(v) ? PF[g].delete(v) : PF[g].add(v); refresh(); } }, fmt(v), cn); return { v, btn, cn }; });
+    return h('div', { class: 'qz-fld inl' }, h('span', { class: 'l', text: label }), h('div', { class: 'qz-chips' }, chips[g].map(c => c.btn)));
+  });
+  const search = h('input', { type: 'search', class: 'qz-search', placeholder: 'Search a paper, for example 21/M/J/24', 'aria-label': 'Search papers', value: PF.q, oninput: () => { PF.q = search.value.trim(); refresh(); } });
+  const countEl = h('span', { class: 'qz-hint qz-pcount', role: 'status' });
+  const reset = h('button', { type: 'button', class: 'qz-link', text: 'Reset filters', onclick: () => { GROUPS.forEach(([g]) => PF[g].clear()); PF.q = ''; search.value = ''; refresh(); } });
+  const grid = h('div', { class: 'qz-papers' });
+  const card = x => h('button', { type: 'button', class: 'qz-paper', onclick: () => instructions({ mode: 'paper', title: x.p.code, subtitle: x.l.line + ' \u00b7 ' + x.l.sub, qs: x.p.qs, minutes: minutesFor(x.p.qs.length), back: paperList }) },
+    h('b', { text: x.l.title }), h('span', { class: 's', text: x.l.line }), h('span', { class: 's', text: x.l.sub }),
+    h('span', { class: 'mx' }, h('span', { class: 'qz-pill', text: plural(x.p.qs.length, 'question') }), h('span', { class: 'qz-pill', text: minutesFor(x.p.qs.length) + ' min' })));
+  function refresh() {
+    GROUPS.forEach(([g]) => chips[g].forEach(c => { const k = info.filter(x => ok(x, g) && x[g] === c.v).length; c.cn.textContent = k; c.btn.setAttribute('aria-pressed', String(PF[g].has(c.v))); c.btn.disabled = !k && !PF[g].has(c.v); }));
+    const list = info.filter(x => ok(x));
+    grid.replaceChildren(...(list.length ? list.map(card) : [h('p', { class: 'qz-note', text: 'No paper matches these filters. Reset the filters to see all papers.' })]));
+    countEl.textContent = 'Showing ' + list.length + ' of ' + info.length + ' papers';
+    reset.hidden = !(PF.q || GROUPS.some(([g]) => PF[g].size));
+  }
   show(backBtn('Quiz', home), h('h2', { text: 'Paper Wise' }), h('p', { class: 'qz-sub', text: 'Choose the paper you want to sit. The newest exams come first.' }),
-    h('div', { class: 'qz-papers' }, D.papers.map(p => {
-      const l = paperLabel(p.code, p.qs), c = { L1: 0, L2: 0, L3: 0 }; p.qs.forEach(q => { c[q.difficulty]++; });
-      return h('button', { type: 'button', class: 'qz-paper', onclick: () => instructions({ mode: 'paper', title: p.code, subtitle: l.line + ' · ' + l.sub, qs: p.qs, minutes: minutesFor(p.qs.length), back: paperList }) },
-        h('b', { text: l.title }), h('span', { class: 's', text: l.line }), h('span', { class: 's', text: l.sub }),
-        h('span', { class: 'mx' }, h('span', { class: 'qz-pill', text: plural(p.qs.length, 'question') }), h('span', { class: 'qz-pill', text: minutesFor(p.qs.length) + ' min' })));
-    })));
+    h('div', { class: 'qz-card qz-pf' }, h('div', { class: 'qz-pfhead' }, search, countEl, reset), rows),
+    grid);
+  refresh();
 }
 
 /* ---------- Create Your Own ---------- */
