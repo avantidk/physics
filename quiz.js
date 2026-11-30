@@ -131,7 +131,17 @@ function css() {
 .qz h2::after{content:"";display:block;width:44px;height:3px;margin-top:7px;border-radius:2px;background:linear-gradient(90deg,var(--gold,#f2b134),var(--gold-deep,#d89a1c))}
 .qz-block::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}.qz-block{position:relative}
 .qz-papers{gap:10px}.qz-paper{padding:12px 14px;border-radius:12px}.qz-paper b{font-size:1rem}
-.qz-pf{padding:12px 16px 4px}.qz-pfhead{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 10px}.qz-search{flex:1 1 260px;min-width:0;padding:8px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--field);color:var(--ink);font:inherit}.qz-search:focus{outline:2px solid var(--accent);outline-offset:1px}.qz-pcount{font-size:.88rem}.qz-pfhead .qz-link{margin-left:auto}
+.qz-pf{padding:10px 12px;margin:0 0 12px}
+.qz-prow{display:flex;align-items:center;gap:12px;margin:0 0 9px}
+.qz-search{flex:1 1 auto;max-width:360px;min-width:0;height:34px;padding:0 12px;border:1px solid var(--rule);border-radius:9px;background:var(--field);color:var(--ink);font:inherit;font-size:.9rem}.qz-search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.qz-ptail{display:flex;align-items:center;gap:12px;margin-left:auto}.qz-pcount{font-size:.84rem;white-space:nowrap}
+.qz-fgs{display:flex;flex-wrap:wrap;gap:8px 22px}
+.qz-fg{display:flex;align-items:center;gap:8px}.qz-fg>.l{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.qz-seg{display:inline-flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--field)}
+.qz-sb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 11px;border:0;border-right:1px solid var(--rule);background:transparent;color:var(--body);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+.qz-sb:last-child{border-right:0}.qz-sb:hover:not(:disabled):not([aria-pressed=true]){background:var(--accent-soft)}
+.qz-sb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}.qz-sb:disabled{opacity:.35;cursor:not-allowed}.qz-sb .cn{font-size:.74rem;font-weight:500;opacity:.65}
+@media(max-width:700px){.qz-prow{flex-wrap:wrap}.qz-search{max-width:none;flex:1 1 100%}.qz-ptail{flex:1 1 100%;margin-left:0;justify-content:space-between}.qz-fgs{flex-direction:column;gap:8px}.qz-fg{flex-direction:column;align-items:stretch;gap:3px}.qz-seg{display:flex}.qz-sb{flex:1;padding:0 6px;white-space:nowrap}}
 .qz-paper .s{line-height:1.3}.qz-paper{gap:2px}
 .qz-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .qz-block{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px 20px;border:1px solid var(--rule);border-radius:var(--r,14px);background:var(--panel);color:inherit;font:inherit;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
@@ -324,10 +334,10 @@ function paperList() {
   const ok = (x, skip) => GROUPS.every(([g]) => g === skip || !PF[g].size || PF[g].has(x[g])) && (!PF.q || norm(x.p.code).includes(norm(PF.q)) || norm(x.l.line + ' ' + x.l.sub).includes(norm(PF.q)));
   const chips = {};
   const rows = GROUPS.map(([g, label, fmt]) => {
-    chips[g] = vals[g].map(v => { const cn = h('span', { class: 'cn' }), btn = h('button', { type: 'button', class: 'qz-chip', 'aria-pressed': 'false', onclick: () => { PF[g].has(v) ? PF[g].delete(v) : PF[g].add(v); refresh(); } }, fmt(v), cn); return { v, btn, cn }; });
-    return h('div', { class: 'qz-fld inl' }, h('span', { class: 'l', text: label }), h('div', { class: 'qz-chips' }, chips[g].map(c => c.btn)));
+    chips[g] = vals[g].map(v => { const cn = h('span', { class: 'cn' }), btn = h('button', { type: 'button', class: 'qz-sb', 'aria-pressed': 'false', onclick: () => { PF[g].has(v) ? PF[g].delete(v) : PF[g].add(v); refresh(); } }, fmt(v), cn); return { v, btn, cn }; });
+    return h('div', { class: 'qz-fg' }, h('span', { class: 'l', text: label }), h('div', { class: 'qz-seg', role: 'group', 'aria-label': label }, chips[g].map(c => c.btn)));
   });
-  const search = h('input', { type: 'search', class: 'qz-search', placeholder: 'Search a paper, for example 21/M/J/24', 'aria-label': 'Search papers', value: PF.q, oninput: () => { PF.q = search.value.trim(); refresh(); } });
+  const search = h('input', { type: 'search', class: 'qz-search', placeholder: 'Search, e.g. 21/M/J/24', 'aria-label': 'Search papers', value: PF.q, oninput: () => { PF.q = search.value.trim(); refresh(); } });
   const countEl = h('span', { class: 'qz-hint qz-pcount', role: 'status' });
   const reset = h('button', { type: 'button', class: 'qz-link', text: 'Reset filters', onclick: () => { GROUPS.forEach(([g]) => PF[g].clear()); PF.q = ''; search.value = ''; refresh(); } });
   const grid = h('div', { class: 'qz-papers' });
@@ -342,7 +352,7 @@ function paperList() {
     reset.hidden = !(PF.q || GROUPS.some(([g]) => PF[g].size));
   }
   show(backBtn('Quiz', home), h('h2', { text: 'Paper Wise' }), h('p', { class: 'qz-sub', text: 'Choose the paper you want to sit. The newest exams come first.' }),
-    h('div', { class: 'qz-card qz-pf' }, h('div', { class: 'qz-pfhead' }, search, countEl, reset), rows),
+    h('div', { class: 'qz-card qz-pf' }, h('div', { class: 'qz-prow' }, search, h('div', { class: 'qz-ptail' }, countEl, reset)), h('div', { class: 'qz-fgs' }, rows)),
     grid);
   refresh();
 }
