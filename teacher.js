@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '53';   /* website version: matches the published version number */
+const SITE_VERSION = '54';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -219,6 +219,8 @@ function buildTheory(q, n) {
   };
   String(q.ly || q.q).split('\n').forEach(line => {
     const tl = line.trim(); if (!tl) return;
+    const mkl = /^\{\{ans:mk:(\d+)\}\}$/.exec(tl);
+    if (mkl) { kids.push(h('div', { class: 'mkr' }, h('b', { class: 'mk', text: '[' + mkl[1] + ']' }))); return; }
     const fm = /^\{\{ans:fill:([\s\S]*)\}\}$/.exec(tl);
     if (fm) {   /* the printed paper's answer line: label = ........ unit, with the marks at the right end */
       const [lab, unit, mk] = fm[1].split('\x1f'), row = h('div', { class: 'afl' + (/=/.test(lab) ? ' ind' : '') });
@@ -324,7 +326,7 @@ function layoutSheet(p, host, minFs) {
   groups.forEach((g, i) => g.forEach(nd => { nd.style.flex = ''; nCols[i].append(nd); }));
   meas.remove();
   /* DPP pages: do not stretch a few tall questions apart; cap the gap and leave the rest blank at the bottom of the column */
-  if (p.capGap) nCols.forEach((c, i) => { const ns = groups[i] || []; if (ns.length < 2) return; const used = sum(ns.map(n => n.offsetHeight)), free = c.clientHeight - used; c.style.justifyContent = 'flex-start'; c.style.gap = Math.max(0, Math.min(free / (ns.length - 1), best.fs * 2.2)) + 'px'; });
+  if (p.capGap) nCols.forEach((c, i) => { const ns = groups[i] || []; if (ns.length < 2) return; const used = sum(ns.map(n => n.offsetHeight)), free = c.clientHeight - used; c.style.justifyContent = 'flex-start'; c.style.gap = Math.max(0, Math.min(free / (ns.length - 1), best.fs * (p.theory ? 0.3 : 2.2))) + 'px'; });
   const slack = overflow ? 0 : (avail - best.m) / avail;
   return { sheet, nodes, groups, fs: best.fs, overflow, slack, avail, gap: best.fs * 0.7, n: nodes.length };
 }
@@ -501,7 +503,7 @@ function packPages(qs, mk) {
   if (theory) qs = theoryUnits(qs);
   const base = theory ? Object.assign({}, BASE, { cols: 1 }) : BASE;
   const pg = paginate(qs, base), out = []; let start = 0;
-  pg.forEach((g, i) => { out.push(Object.assign({}, BASE, mk(g, i, pg.length), { qs: g, start, cols: theory ? 1 : 2 })); start += g.length; });
+  pg.forEach((g, i) => { out.push(Object.assign({}, BASE, mk(g, i, pg.length), { qs: g, start, cols: theory ? 1 : 2 }, theory ? { capGap: true, theory: true } : {})); start += g.length; });
   return out;
 }
 const exOf = q => 'School Level';

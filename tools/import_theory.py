@@ -85,10 +85,11 @@ def to_space(lay):
     out = []; st = {'mk': 0, 'idx': None, 'fills': []}
     def flush():
         mk, idx, fills = st['mk'], st['idx'], st['fills']
-        if fills and mk and idx is not None: out[idx] = re.sub(r'\s*\[\d+\]\s*$', '', out[idx])   # the marks move to the answer line
+        if mk and idx is not None: out[idx] = re.sub(r'\s*\[\d+\]\s*$', '', out[idx])   # the marks move to the answer line, or to the end of the answer space
         if mk: out.append('{{ans:gap:%d}}' % (((3 * mk) // 2) * LINE))
         for k, (lab, unit) in enumerate(fills):
             out.append('{{ans:fill:%s}}' % SEP.join([lab, unit, str(mk) if (mk and k == len(fills) - 1) else '']))
+        if mk and not fills: out.append('{{ans:mk:%d}}' % mk)   # marks where the answer space ends, at the right
         st.update(mk=0, idx=None, fills=[])
     for ln in lay:
         t = ln.strip()
