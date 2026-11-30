@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '43';   /* website version: matches the published version number */
+const SITE_VERSION = '44';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -1533,11 +1533,12 @@ async function qbInit() {
     const sc = document.createElement('script'); sc.textContent = js; document.head.append(sc);
     await window.__qbStart();
     { /* hide / show the filter column on the Question Bank (remembered) */
-      const lay = host.querySelector('.qb-layout'), tb = host.querySelector('.qb-sbtoggle');
-      if (lay && tb) {
-        const set = off => { lay.classList.toggle('sb-off', off); tb.setAttribute('aria-pressed', String(off)); tb.title = off ? 'Show the filters' : 'Hide the filters'; tb.querySelector('span').textContent = off ? 'Show filters' : 'Hide filters'; };
+      const lay = host.querySelector('.qb-layout'), bClose = host.querySelector('.qb-sbclose'), bOpen = host.querySelector('.qb-sbopen');
+      if (lay && bClose && bOpen) {
+        const set = off => lay.classList.toggle('sb-off', off);
         let off = false; try { off = localStorage.getItem('phynik-sb-off') === '1'; } catch (e) { /* default */ }
-        set(off); tb.addEventListener('click', () => { off = !off; set(off); try { localStorage.setItem('phynik-sb-off', off ? '1' : '0'); } catch (e) { /* not remembered */ } });
+        const flip = v => { off = v; set(off); try { localStorage.setItem('phynik-sb-off', off ? '1' : '0'); } catch (e) { /* not remembered */ } };
+        set(off); bClose.addEventListener('click', () => flip(true)); bOpen.addEventListener('click', () => flip(false));
       }
     }
     document.querySelectorAll('#tiles .qb-trow').forEach(r => { const t = r.querySelector('.qb-tile'); if (t && /\D0$/.test(t.textContent.trim())) r.remove(); });
