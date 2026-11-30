@@ -15057,12 +15057,12 @@
   "chapter_code": "P2",
   "chapter": "Describing motion",
   "difficulty": "L2",
-  "question": "Four objects are moving in a straight line.\nThe table shows the distances moved by each object in each second of its motion.\nWhich object is moving with constant non-zero acceleration?",
+  "question": "Four objects are moving in a straight line.\nThe table shows the distances moved by each object in each second of its motion.\nWhich object is moving with constant non-zero acceleration?\n{{tbl:\u001fdistance moved in 1st second/m\u001fdistance moved in 2nd second/m\u001fdistance moved in 3rd second/m\u001fdistance moved in 4th second/m\u001eA\u001f5\u001f5\u001f5\u001f5\u001eB\u001f5\u001f6\u001f7\u001f8\u001eC\u001f5\u001f7\u001f10\u001f14\u001eD\u001f5\u001f8\u001f14\u001f26}}",
   "options": [
-   "distance moved in 1st second / m: 5; distance moved in 2nd second / m: 5; distance moved in 3rd second / m: 5; distance moved in 4th second / m: 5",
-   "distance moved in 1st second / m: 5; distance moved in 2nd second / m: 6; distance moved in 3rd second / m: 7; distance moved in 4th second / m: 8",
-   "distance moved in 1st second / m: 5; distance moved in 2nd second / m: 7; distance moved in 3rd second / m: 10; distance moved in 4th second / m: 14",
-   "distance moved in 1st second / m: 5; distance moved in 2nd second / m: 8; distance moved in 3rd second / m: 14; distance moved in 4th second / m: 26"
+   "A",
+   "B",
+   "C",
+   "D"
   ],
   "answer": "B",
   "topic_code": "",

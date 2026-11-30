@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '57';   /* website version: matches the published version number */
+const SITE_VERSION = '58';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -209,7 +209,7 @@ function theoryUnits(qs, ord0) {
   });
   return out;
 }
-function buildTheory(q, n) {
+function buildTheory(q, n, p) {
   const kids = []; let fi = q._figOff || 0;
   const lineEl = text => {
     const m = MARKS_RE.exec(text), row = h('div', { class: 'tl' }), t = h('span', { class: 't' });
@@ -235,13 +235,14 @@ function buildTheory(q, n) {
     if (m) { const rows = m[1].split('\x1e').map(r => r.split('\x1f')); kids.push(h('table', { class: 'dt' }, rows.map((r, ri) => h('tr', {}, r.map(c => { const cell = h(ri ? 'td' : 'th'); cell.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(c))); return cell; }))))); return; }
     kids.push(lineEl(line));
   });
-  if (q._last !== false && q.mk) kids.push(h('div', { class: 'tot', text: '[Total: ' + q.mk + ']' }));
+  const tg = p && p.tag && q._last !== false ? tagText(q) : '';   /* the question's code after the question, as on the MCQs */
+  if (q._last !== false && (q.mk || tg)) kids.push(h('div', { class: 'totrow' }, tg ? h('span', { class: 'tag', text: tg }) : h('span'), q.mk ? h('div', { class: 'tot', text: '[Total: ' + q.mk + ']' }) : null));
   const node = h('div', { class: 'sq theory' }, q.head ? h('div', { class: 'qhead', text: q.head }) : null, h('div', { class: 'qn', text: q._cont ? '' : (q._ord || n) + '.' }), h('div', { class: 'qb' }, kids));
   math(node);
   return node;
 }
 function buildQ(q, n, p) {
-  if (q.t === 'Subjective') return buildTheory(q, n);
+  if (q.t === 'Subjective') return buildTheory(q, n, p);
   const maxOpt = Math.max(0, ...q.o.map(o => plain(o).length));
   const cls = !q.o.length ? '' : (maxOpt <= 10 && p.cols === 1) ? 'c4' : maxOpt <= 26 ? 'c2' : 'c1';
   const hint = q.t === 'MSQ' ? '(one or more options correct)' : '';
