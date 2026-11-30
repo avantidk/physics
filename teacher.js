@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '54';   /* website version: matches the published version number */
+const SITE_VERSION = '57';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -199,13 +199,13 @@ function tallToDisplay(s) {
 /* ---------- theory (structured) questions: whole question, marks at the right edge, answer lines and gaps as on paper ---------- */
 const MARKS_RE = /^(.*?)\s*\[(\d+)\]\s*$/;
 /* a theory question is cut into its lettered parts, (a), (b) ..., so a long one can run over a page; the pieces know how many figures came before them */
-function theoryUnits(qs) {
-  const out = []; let ord = 0;
+function theoryUnits(qs, ord0) {
+  const out = []; let ord = ord0 || 0;   /* ord0: how many questions come before (the MCQs of a mixed list), so the numbers go on */
   qs.forEach(q => {
     ord++; const lines = String(q.ly || q.q).split('\n'), chunks = [[]]; let seen = false;
     lines.forEach(l => { if (/^\([a-h]\)(\s|$)/.test(l)) { if (seen) chunks.push([]); seen = true; } chunks[chunks.length - 1].push(l); });
     let used = 0;
-    chunks.forEach((c, k) => { const txt = c.join('\n'); out.push(Object.assign({}, q, { ly: txt, _ly0: q.ly || q.q, _ord: ord, _cont: k > 0, _last: k === chunks.length - 1, _figOff: used })); used += (txt.match(/\{\{figure\}\}/g) || []).length; });
+    chunks.forEach((c, k) => { const txt = c.join('\n'); out.push(Object.assign({}, q, { head: k ? '' : q.head, ly: txt, _ly0: q.ly || q.q, _ord: ord, _cont: k > 0, _last: k === chunks.length - 1, _figOff: used })); used += (txt.match(/\{\{figure\}\}/g) || []).length; });
   });
   return out;
 }
@@ -316,7 +316,7 @@ function layoutSheet(p, host, minFs) {
   for (; fs >= floor - 0.001; fs -= 0.25) {
     meas.style.setProperty('--fs', fs + 'px'); nodes.forEach(fitMath);
     const hs = nodes.map(nd => nd.offsetHeight);
-    const r = pickSplit(hs, fs * 0.7, avail - 8, cols);
+    const r = pickSplit(hs, fs * 0.7, avail - (cols === 1 ? 18 : 8), cols);
     if (r) { best = { fs, split: r.split, m: r.m }; break; }
   }
   let overflow = false;
@@ -478,32 +478,55 @@ const BASE = { mode: 'dpp', kind: 'dpp', big: true, cols: 2, tag: true, date: ''
 /* a DPP is about 15 questions on one A4 side */
 /* up to 20 questions per DPP: keep as many as fit at 10.5-11.5 pt, dropping the extra (6th-per-level) questions first, then the tallest ones (never below 12) */
 /* split questions into full pages: greedy count, then spread evenly */
+/* cut a theory block in two at the best line: before a part label (a) (i) .., a figure or a table, nearest the middle */
+function splitTheory(q) {
+  const lines = String(q.ly || q.q).split('\n'); if (lines.length < 2) return null;
+  const isB = l => /^\((?:[a-z]|i{1,3}|iv|vi{0,3}|ix|x)\)(\s|$)|^\{\{figure\}\}$|^\{\{tbl:/.test(l.trim());
+  const cands = []; for (let k = 1; k < lines.length; k++) if (isB(lines[k])) cands.push(k);
+  const mid = lines.length / 2, k = cands.length ? cands.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a) : Math.floor(mid);
+  if (k < 1 || k >= lines.length) return null;
+  const a = lines.slice(0, k), b = lines.slice(k), nf = a.filter(l => l.trim() === '{{figure}}').length;
+  return [Object.assign({}, q, { ly: a.join('\n'), _last: false }), Object.assign({}, q, { ly: b.join('\n'), head: '', _cont: true, _figOff: (q._figOff || 0) + nf })];
+}
 function paginate(qs, base) {
   const host = h('div', { style: 'position:absolute;left:-10000px;top:0;width:794px' }); document.body.append(host);
   const sk = skeleton(Object.assign({}, base, { qs: [] })); host.append(sk);
   const cols = []; for (let i = 0; i < base.cols; i++) { const c = h('div', { class: 'sh-col' }); $('.sh-body', sk).append(c); cols.push(c); }
   const avail = cols[0].clientHeight, gap = AUTO_MIN * 0.7;
   const meas = h('div', { class: 'measure' }); meas.style.width = colWidth(base.cols) + 'px'; meas.style.setProperty('--fs', AUTO_MIN + 'px'); document.body.append(meas);
-  const hs = qs.map((q, i) => { const nd = buildQ(q, i + 1, base); nd.style.flex = 'none'; meas.append(nd); fitMath(nd); return nd.offsetHeight; });
+  const list = qs.slice();
+  const measure = (q, n) => { const nd = buildQ(q, n, base); nd.style.flex = 'none'; meas.append(nd); fitMath(nd); return nd.offsetHeight; };
+  const hs = list.map((q, i) => measure(q, i + 1));
+  /* a theory block taller than a page (a part with a table, a figure and answer space) is cut in two, again and again, until each piece fits: nothing may run off a page */
+  for (let guard = 0; guard < 400; guard++) {
+    const at = hs.findIndex((hh, j) => hh > avail - (base.cols === 1 ? 18 : 8) && list[j].t === 'Subjective');
+    if (at < 0) break;
+    const parts = splitTheory(list[at]); if (!parts) break;
+    list.splice(at, 1, ...parts); hs.splice(at, 1, ...parts.map((q2, j) => measure(q2, at + j + 1)));
+  }
   meas.remove(); host.remove();
-  const ok = (a, b) => pickSplit(hs.slice(a, b), gap, avail - 8, base.cols);
+  const ok = (a, b) => pickSplit(hs.slice(a, b), gap, avail - (base.cols === 1 ? 18 : 8), base.cols);   /* one-column (theory) pages keep a little more room at the bottom */
   const greedy = []; let st = 0;
-  while (st < qs.length) { let en = st + 1; while (en < qs.length && ok(st, en + 1)) en++; greedy.push([st, en]); st = en; }
+  while (st < list.length) { let en = st + 1; while (en < list.length && ok(st, en + 1)) en++; greedy.push([st, en]); st = en; }
   const k = greedy.length, even = []; let i = 0;
-  for (let pg = 0; pg < k; pg++) { const sz = Math.ceil((qs.length - i) / (k - pg)); even.push([i, i + sz]); i += sz; }
+  for (let pg = 0; pg < k; pg++) { const sz = Math.ceil((list.length - i) / (k - pg)); even.push([i, i + sz]); i += sz; }
   const use = even.every(r => ok(r[0], r[1])) ? even : greedy;
-  return use.map(r => qs.slice(r[0], r[1]));
+  return use.map(r => list.slice(r[0], r[1]));
 }
 function idPages(ids, title) {
   const qs = ids.map(i => BYID.get(i)).filter(Boolean);
   return qs.length ? packPages(qs, (g, i, n) => ({ title, sub: 'Worksheet', badge: n > 1 ? 'Page ' + (i + 1) + ' of ' + n : 'Worksheet' })) : [];
 }
 function packPages(qs, mk) {
-  const theory = qs.length > 0 && qs.every(q => q.t === 'Subjective');   /* theory papers: one column, parts kept together, answer space shown */
-  if (theory) qs = theoryUnits(qs);
-  const base = theory ? Object.assign({}, BASE, { cols: 1 }) : BASE;
-  const pg = paginate(qs, base), out = []; let start = 0;
-  pg.forEach((g, i) => { out.push(Object.assign({}, BASE, mk(g, i, pg.length), { qs: g, start, cols: theory ? 1 : 2 }, theory ? { capGap: true, theory: true } : {})); start += g.length; });
+  /* a list with both kinds: all the MCQs first, in two columns; then every theory question, one column, parts kept together */
+  const isT = q => q.t === 'Subjective', mcq = qs.filter(q => !isT(q)), thy = qs.filter(isT);
+  const rehead = list => list.map((q, i) => q._t ? Object.assign({}, q, { head: (!i || list[i - 1]._t !== q._t) ? q._t : '' }) : q);   /* a topic heading above the first question of each topic within its own group */
+  const mixed = mcq.length > 0 && thy.length > 0, groups = [];
+  if (mcq.length) groups.push({ list: mixed ? rehead(mcq) : mcq, theory: false });
+  if (thy.length) groups.push({ list: theoryUnits(mixed ? rehead(thy) : thy, mixed ? mcq.length : 0), theory: true });
+  groups.forEach(g => { g.pg = paginate(g.list, g.theory ? Object.assign({}, BASE, { cols: 1 }) : BASE); });   /* theory papers: one column, parts kept together, answer space shown */
+  const total = groups.reduce((a, g) => a + g.pg.length, 0), out = []; let idx = 0, start = 0;
+  groups.forEach(g => g.pg.forEach(pgq => { out.push(Object.assign({}, BASE, mk(pgq, idx++, total), { qs: pgq, start, cols: g.theory ? 1 : 2 }, g.theory ? { capGap: true, theory: true } : {})); start += pgq.length; }));
   return out;
 }
 const exOf = q => 'School Level';
@@ -1285,12 +1308,12 @@ async function figPng(f) {
 }
 async function buildEditable(kind, pages) {
   /* theory papers in Word: the Question Bank's Word builder keeps the answer lines, gaps, marks at the right and the mark scheme */
-  if (kind === 'docx' && pages.length && pages.every(p => p.qs.length && p.qs.every(q => q.t === 'Subjective'))) {
+  if (kind === 'docx' && pages.length && pages.some(p => p.qs.some(q => q.t === 'Subjective'))) {
     try {
       await qbInit();
       if (window.QBX && window.QBX.buildDocx) {
         const seen = new Set(), qs = [];
-        pages.forEach(p => p.qs.forEach(q => { if (q._cont || seen.has(q.i)) return; seen.add(q.i); qs.push({ id: q.i, source: 'PYQ', exam: 'IGCSE', year: q.y, session: q.ss, paper: q.p, type: q.t, class: q.cl, chapter_code: q.cc, difficulty: q.d, question: q.q, layout: q._ly0 || q.ly || '', marks: q.mk || 0, scheme: q.ms || [], options: [], answer: '', figure: q.f || null }); }));
+        pages.forEach(p => p.qs.forEach(q => { if (q._cont || seen.has(q.i)) return; seen.add(q.i); qs.push({ id: q.i, source: 'PYQ', exam: 'IGCSE', year: q.y, session: q.ss, paper: q.p, type: q.t, class: q.cl, chapter_code: q.cc, difficulty: q.d, question: q.q, layout: q._ly0 || q.ly || '', marks: q.mk || 0, scheme: q.ms || [], options: q.o || [], answer: q.a || '', figure: q.f || null }); }));
         const key = pages.some(p => p.key), bytes = await window.QBX.buildDocx(qs, { answers: key, answerKey: key });
         return bytes instanceof Blob ? bytes : new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
       }
