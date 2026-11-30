@@ -31,6 +31,7 @@ async function start() {
     if (!window.AvantiTeacher) throw new Error('teacher');
   } catch (e) { a.innerHTML = '<div style="padding:48px 16px;text-align:center;font-family:system-ui,sans-serif;color:#fff"><p>The site could not load. Please refresh the page.</p></div>'; return; }
   window.AvantiTeacher.start({});
+  const intro = document.querySelector('.seo-intro'); if (intro) intro.remove();   /* the plain intro (for search engines and no-JavaScript visitors) gives way to the app */
 }
 window.AvantiBoot = { start, loadScript };
 start();

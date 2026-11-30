@@ -894,14 +894,14 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
       }
     );
   }
-  var FIGS = null, figReady = Promise.resolve(), figStarted = false;
+  var FIGS = null;
   function normFig(f) { if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } } return f && f.svg ? { svg: String(f.svg), w: Number(f.w) || 160, h: Number(f.h) || 120, card: f.card && (f.card.imgs || f.card.opts) ? f.card : null, more: Array.isArray(f.more) ? f.more.map(normFig).filter(Boolean) : undefined } : null; }
-  /* pictures live in qb/data/figures.json and arrive after the first screen: fill them into the rows and redraw only the question body of the cards
+  /* pictures live in qb/data/figs/<question>.json and arrive after the cards are drawn: fill them into the rows and redraw only the question body of the cards
      that have one (the card itself stays, so a revealed answer, an open explanation, menu or flag box stay as they are) */
-  function attachFigures(figs) {
+  function attachFigures(figs, ids) {
     FIGS = figs || {};
-    Object.keys(FIGS).forEach(function (id) {
-      var q = BYID[id]; if (!q) return;
+    (ids || Object.keys(FIGS)).forEach(function (id) {
+      var q = BYID[id]; if (!q || !FIGS[id] || q.figure) return;
       q.figure = normFig(FIGS[id]);
       var old = CARDS[id]; if (!old) return;
       var nu = buildCard(q), ob = old.querySelector('.qb-body'), nb = nu.querySelector('.qb-body');
@@ -911,19 +911,24 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     });
     updateSelUI();
   }
-  /* a failed figures.json download is tried again later (growing pause), and also on the next redraw once that pause is over */
-  var figTries = 0, figNext = 0, figTimer = 0;
-  function startFigures() {
-    if (figStarted || FIGS) return;
-    if (Date.now() < figNext) return;
-    figStarted = true; clearTimeout(figTimer);
-    var load = window.__getFigs ? window.__getFigs() : fetch('qb/data/figures.json?v=' + (window.__SITE_VER || '') + (figTries ? '&r=' + Date.now() : '')).then(function (r) { if (!r.ok) throw new Error('figures'); return r.json(); });
-    figReady = Promise.resolve(load).then(function (f) { figStarted = false; attachFigures(f); }).catch(function () {
-      figStarted = false; figTries++;
-      var wait = Math.min(60000, 2000 * Math.pow(2, figTries - 1)); figNext = Date.now() + wait;
-      if (figTries < 8) figTimer = setTimeout(startFigures, wait + 50);
+  /* figures of just these questions (the page on screen, or the questions being exported). A failed download is tried again on the next call
+     (the next redraw), and also after a growing pause */
+  var FIGDONE = {}, figTries = 0, figTimer = 0, LAST_SLICE = [];
+  function figsFor(qs) {
+    var ids = (qs || []).filter(function (q) { return q && !q.figure && !FIGDONE[q.id]; }).map(function (q) { return String(q.id); });
+    if (!ids.length) return Promise.resolve();
+    var load = window.__getFigs ? window.__getFigs(ids) : fetch('qb/data/figures.json?v=' + (window.__SITE_VER || '')).then(function (r) { if (!r.ok) throw new Error('figures'); return r.json(); });
+    return Promise.resolve(load).then(function (f) {
+      ids.forEach(function (id) { FIGDONE[id] = 1; }); figTries = 0; attachFigures(f, ids);
+    }, function (e) {
+      figTries++; clearTimeout(figTimer);
+      if (figTries < 8) figTimer = setTimeout(function () { figsFor(LAST_SLICE).catch(function () {}); }, Math.min(60000, 2000 * Math.pow(2, figTries - 1)));
+      throw e;
     });
   }
+  function startFigures() { figsFor(LAST_SLICE).catch(function () {}); }
+  /* exports wait for the figures of the exported questions; a figure that cannot be downloaded is left out instead of stopping the export */
+  function figReadyFor(qs) { return figsFor(qs).catch(function () {}); }
   function VR() { return ROWS; } /* overview numbers (counts, chapter-wise, weightage) never depend on any filter */
   var ROWS = [], BYID = {}, CHAPTERS = [], CHMAP = {}, TOPICS = [], tpBuiltFrom = null, CARDS = {}, builtFrom = null, npFrom = null, chBuiltFrom = null;
   var SESSION = {};
@@ -981,6 +986,12 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     if (cur) lines.push(cur);
     return lines;
   }
+  /* a figure's alt text names the question and what it is about, so screen readers and image search get more than "Figure" */
+  function figAlt(q) {
+    var t = String(q.question || '').split('\n')[0].replace(/\{\{[^}]*\}\}/g, ' ').replace(/\\[()\[\]]/g, '').replace(/\s+/g, ' ').trim();
+    if (t.length > 110) t = t.slice(0, 107).replace(/\s+\S*$/, '') + '\u2026';
+    return 'Diagram for IGCSE Physics question ' + q.id + (t ? ': ' + t : '');
+  }
   function renderRich(target, s, fig, st) {
     st = st || { n: 0 };   /* st.n counts the figures drawn so far, so a question with several figures shows them in order */
     if (fig) s = String(s).replace(/\s*\{\{figure\}\}\s*/, '\n{{figure}}\n');
@@ -1009,12 +1020,12 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
         var im2 = CI[Number(cm[2]) - 1], row = el('div', 'qb-figrow');
         row.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0';
         if (cm[1].trim()) { var tx = el('span', 'qb-figtxt'); renderRich(tx, cm[1], null); row.appendChild(tx); }
-        if (im2 && im2.svg) { var ii = el('img', 'qb-fig'); ii.alt = 'Figure'; var iz = FSZ(im2.w * FIGZ, im2.h * FIGZ); ii.width = iz.w; ii.height = iz.h; ii.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(im2.svg); row.appendChild(ii); }
+        if (im2 && im2.svg) { var ii = el('img', 'qb-fig'); ii.alt = (st && st.alt) || 'Figure'; var iz = FSZ(im2.w * FIGZ, im2.h * FIGZ); ii.width = iz.w; ii.height = iz.h; ii.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(im2.svg); row.appendChild(ii); }
         target.appendChild(row); prevRow = true; return;
       }
       if (line.trim() === '{{figure}}') {
         var fg = window.__figNth ? window.__figNth(fig, st.n++) : (st.n++ ? null : fig);
-        if (fg && fg.svg) { var im = el('img', 'qb-fig'); im.alt = 'Figure'; var fz = FSZ(fg.w * FIGZ, fg.h * FIGZ); im.width = fz.w; im.height = fz.h; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fg.svg); target.appendChild(im); }
+        if (fg && fg.svg) { var im = el('img', 'qb-fig'); im.alt = (st && st.alt) || 'Figure'; var fz = FSZ(fg.w * FIGZ, fg.h * FIGZ); im.width = fz.w; im.height = fz.h; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fg.svg); target.appendChild(im); }
         return;
       }
       if (i && !line.trim()) return; /* a blank line in the text never makes an empty gap */
@@ -1131,7 +1142,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     if (q.attention) main.appendChild(el('div', 'qb-attn', q.attention));
     if (q.note && !isSame(q)) main.appendChild(el('div', 'qb-note', q.note));
     var body = el('div', 'qb-body');
-    var qt = el('div', 'qb-qt'); renderRich(qt, q.figure && q.figure.card ? q.figure.card.text : q.question, q.figure, q.type === 'Subjective' ? { n: 0, marks: true } : undefined); body.appendChild(qt);
+    var qt = el('div', 'qb-qt'); renderRich(qt, q.figure && q.figure.card ? q.figure.card.text : q.question, q.figure, { n: 0, marks: q.type === 'Subjective', alt: figAlt(q) }); body.appendChild(qt);
     var opts = q.options || [];
     var okSet = String(q.answer || '').toUpperCase().split(/[^A-F]+/).filter(Boolean);
     if (opts.length) {
@@ -1712,7 +1723,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     });
     if (pages > 1) list.appendChild(pager(pages, start, slice.length, rows.length));
     updateSelUI();
-    if (!FIGS && !figStarted && figTries) startFigures();
+    LAST_SLICE = slice; startFigures();
   }
   function filterKey() {
     return ['year', 'sess', 'cls', 'blk', 'diff', 'type', 'ch'].map(function (k) { return Array.from(S[k]).sort().join(','); }).join('|') + '|' + S.q + '|' + S.onlySel + '|' + S.flag + '|' + S.attn + '|' + S.oos + '|' + S.oosx;
@@ -1834,7 +1845,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     var name = exportName(qs), o = opts(); o.title = name;
     setBusy(true); msg('Building ' + ext.toUpperCase() + ' (' + qs.length + ' questions)…');
     setTimeout(function () {
-      Promise.resolve(figReady).then(function () { return attachExplain(qs, o); }).then(function () { return build(qs, o); })
+      figReadyFor(qs).then(function () { return attachExplain(qs, o); }).then(function () { return build(qs, o); })
         .then(function (bytes) { return save(name + '.' + ext, new Blob([bytes]), o.note); })
         .catch(function (e) { msg('Could not build the ' + ext.toUpperCase() + ' file: ' + (e && e.message || e), true); })
         .then(function () { setBusy(false); });
@@ -1845,7 +1856,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
   function qbPdfBlob() {
     var qs = selected(), name = exportName(qs), o = opts(); o.title = name;
     setBusy(true); msg('Building PDF…');
-    return Promise.resolve(figReady).then(function () { return attachExplain(qs, o); }).then(function () { return QBX.buildPdf(qs, o, function (i, n) { msg('Building PDF: page ' + i + ' of ' + n + '…'); }); })
+    return figReadyFor(qs).then(function () { return attachExplain(qs, o); }).then(function () { return QBX.buildPdf(qs, o, function (i, n) { msg('Building PDF: page ' + i + ' of ' + n + '…'); }); })
       .then(function (bytes) { setBusy(false); msg(o.note || ''); return { blob: new Blob([bytes], { type: 'application/pdf' }), file: name + '.pdf' }; })
       .catch(function (e) { setBusy(false); msg('Could not build the PDF: ' + (e && e.message || e), true); throw e; });
   }
@@ -1900,7 +1911,7 @@ window.QB_LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAtAAAADMCAYAAABa3JRVAADCT0lEQVR42ux9
     if (!QBP('pdf')) { msg('Downloads need a Premium membership.', true); return; }
     var name = exportName(qs), o = opts(); o.title = name;
     setBusy(true); msg('Building PDF…');
-    Promise.resolve(figReady).then(function () { return attachExplain(qs, o); }).then(function () { return QBX.buildPdf(qs, o, function (i, n) { msg('Building PDF: page ' + i + ' of ' + n + '…'); }); })
+    figReadyFor(qs).then(function () { return attachExplain(qs, o); }).then(function () { return QBX.buildPdf(qs, o, function (i, n) { msg('Building PDF: page ' + i + ' of ' + n + '…'); }); })
       .then(function (bytes) { return save(name + '.pdf', new Blob([bytes]), o.note); })
       .catch(function (e) {
         msg('This browser would not draw the PDF pages (' + (e && e.message || 'blocked') + '), so a print-ready page is being saved instead: open it and choose "Save as PDF".', true);

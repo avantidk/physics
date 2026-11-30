@@ -8,6 +8,10 @@ Each figure is an SVG wrapper around one or more embedded PNGs. For each PNG thi
   - re-saves it as an optimised PNG, keeping the result only if it is smaller.
 The SVG size, w and h are untouched, so nothing moves on screen.
 Usage: python3 tools/shrink_figures.py [qb/data/figures.json]
+
+After it (or after any change to the questions or figures), run:
+  python3 tools/split_figures.py      # the per-question figure files the site loads
+  python3 tools/build_seo_pages.py    # the past-papers/ and topics/ pages, sitemap.xml
 """
 import base64, io, json, re, sys
 from PIL import Image

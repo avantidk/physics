@@ -66,7 +66,7 @@
   background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--qb-accent2) 16%,transparent) 0%,transparent 55%),radial-gradient(120% 140% at 0% 100%,color-mix(in srgb,var(--qb-accent) 14%,transparent) 0%,transparent 60%),var(--color-panel)}
 .qb-eyebrow{display:inline-flex;gap:6px;align-items:center;font-size:var(--cds-font-size-caption);letter-spacing:.06em;text-transform:uppercase;color:var(--qb-accent);font-weight:600;margin-bottom:6px}
 .qb-eyebrow::before{content:"";width:18px;height:2px;background:currentColor;border-radius:2px}
-.qb-head h1{font-family:var(--font-anthropic-serif);font-weight:600;font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.15;margin:0 0 8px}
+.qb-head h1,.qb-head .qb-h1{font-family:var(--font-anthropic-serif);font-weight:600;font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.15;margin:0 0 8px}
 .qb-head p{margin:0;color:var(--color-fg-muted);font-size:var(--cds-font-size-body);max-width:64ch;line-height:1.55}
 /**/.qb-tiles{display:flex;flex-direction:column;gap:var(--cds-gap-sm);margin-top:clamp(16px,2.5vw,24px)}
 .qb-trow{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;--hue:var(--qb-accent)}
@@ -110,7 +110,7 @@
 
 /* compact header */
 .qb-hero{padding:12px clamp(14px,2.2vw,22px)!important}
-.qb-head h1{font-size:clamp(1.3rem,2.4vw,1.7rem)!important;margin:0 0 4px!important}
+.qb-head h1,.qb-head .qb-h1{font-size:clamp(1.3rem,2.4vw,1.7rem)!important;margin:0 0 4px!important}
 .qb-head p{font-size:12.5px!important;line-height:1.4!important;max-width:none!important}
 .qb-eyebrow{margin-bottom:2px}
 .qb-tiles{gap:4px!important;margin-top:10px!important}
@@ -470,7 +470,7 @@
   <section class="qb-hero" id="header">
   <header class="qb-head">
     <div class="qb-eyebrow">Cambridge Board · IGCSE and AS &amp; A Level · Physics</div>
-    <h1>Question counts</h1>
+    <h2 class="qb-h1">Question counts</h2>
     <p>Cambridge Physics questions, tagged by class and chapter. Click a class to see its chapters, or All questions to see everything.</p>
   </header>
   <div class="qb-tiles" id="tiles" aria-label="Question counts"></div>
@@ -509,7 +509,7 @@
   <section class="qb-card qb-filters" id="filters" aria-label="Filters">
     <h2 class="qb-ftitle">Find questions</h2>
     <div class="qb-frow" style="align-items:center">
-      <input class="qb-input qb-search" type="search" placeholder="Search question text or question ID" aria-label="Search question text or question ID" style="flex:1;min-width:12rem">
+      <input class="qb-input qb-search" type="search" placeholder="Search text or question ID" aria-label="Search question text or question ID" style="flex:1;min-width:12rem">
     </div>
     <div class="qb-frow">
       <div class="qb-fgroup qb-ms" id="chapter-filter">

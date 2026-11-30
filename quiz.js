@@ -71,7 +71,7 @@ function loadData() {
     return (D = { qs, byId, chMap, papers: plist, dropped });
   }).catch(e => { DP = null; throw e; }));
 }
-function figs() { return window.__getFigs ? window.__getFigs() : (FIGP || (FIGP = getJson('qb/data/figures.json').catch(e => { FIGP = null; throw e; }))); }
+function figs(ids) { return window.__getFigs ? window.__getFigs(ids) : (FIGP || (FIGP = getJson('qb/data/figures.json').catch(e => { FIGP = null; throw e; }))); }
 function katexReady() {
   if (window.katex) return Promise.resolve();
   if (!KP) KP = (window.AvantiBoot && window.AvantiBoot.loadScript ? window.AvantiBoot.loadScript(KATEX) : Promise.reject(new Error('no loader'))).then(() => { if (!window.katex) throw new Error('katex'); }).catch(e => { KP = null; throw e; });
@@ -81,8 +81,8 @@ function katexReady() {
 /* everything a set of questions needs on screen: the maths library and, if any question has a diagram, the pictures */
 async function prep(qs) {
   await katexReady();
-  const need = qs.some(q => /\{\{figure\}\}/.test(q.question));
-  if (need) FGS = await figs();
+  const need = qs.filter(q => /\{\{figure\}\}/.test(q.question)).map(q => q.id);   /* only the figures of these questions are downloaded */
+  if (need.length) FGS = await figs(need);
   return FGS;
 }
 
@@ -299,7 +299,7 @@ function home() {
   show(h('h2', { text: 'Quiz' }), h('p', { class: 'qz-sub', text: 'Take a timed test in exam conditions, then see a full report. Choose how you want to practise.' }),
     h('div', { class: 'qz-blocks' },
       block(svgIc('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'), 'Paper Wise', 'Sit one complete past paper, with exactly the questions of that exam.', paperList, plural(D.papers.length, 'paper') + ' to choose from'),
-      block(svgIc('<path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/><path d="M20.5 18.5L22 20"/>'), 'Create Your Own', 'Pick the time, the number of questions, the chapters, the level and more.', customForm, plural(D.qs.length, 'question') + ' in the bank')),
+      block(svgIc('<path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/><path d="M20.5 18.5L22 20"/>'), 'Create Your Own', 'Pick the time, the number of questions, the chapters, the level and more.', customForm, plural(D.qs.length, 'multiple-choice question') + ' with answer keys')),
     hist.length ? h('div', null, h('h3', { text: 'Your recent tests', style: 'margin-top:26px' }), hist.map(a => h('div', { class: 'qz-hist' },
       h('b', { text: a.title }), h('span', { class: 'qz-hint', text: new Date(a.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) }),
       h('span', { class: 'qz-pill ' + (a.summary && a.summary.pct >= 50 ? 'ok' : 'bad'), text: a.summary ? a.summary.score + '/' + a.summary.total + ' · ' + Math.round(a.summary.pct) + '%' : '' }),
