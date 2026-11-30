@@ -37,26 +37,36 @@ def walk(d):
     return out
 LINE = 480   # twips of answer space per writing line (about 8.5 mm)
 PART = re.compile(r'^\(([a-z]|[ivx]+)\)(\s|$)')
-# an answer blank written as a maths phrase in brackets: (\(acceleration = ............ m/s^2\))
-MATH_BLANK = re.compile(r'\s*\(\\\((?:(?!\\\)).)*?\.{6,}(?:(?!\\\)).)*?\\\)\)')
-def strip_inline_fill(ln):
-    """Remove answer blanks written inside a question line, e.g. '(W = ............ N) [2]' -> '[2]' kept, blank removed."""
-    ln2 = re.sub(r'\s*\([^()]*\.{6,}[^()]*\)', '', ln)                      # (velocity = ............ m/s)
-    ln2 = re.sub(r'\s*[A-Za-z_\\{}()\s]{0,30}=?\s*\.{6,}[^\[\]]*?(?=\s*(\[\d+\])?\s*$)', '', ln2) if DOT.search(outside_math(ln2)) and re.search(r'\[\d+\]\s*$', ln2) else ln2   # label = ...... [2]
-    return ln2
-def to_space(layout):
-    """No dotted lines: after each subpart, blank space by its marks (1 mark = 1 line, 2 = 3, 3 = 4, then 1.5 per mark)."""
-    out = []; pending = 0
+def strip_blank(ln):
+    """Take the answer blank out of a question line, never the line: '(W = ............ N) [2]' -> '[2]' stays."""
+    t = ln.replace('\\(', '\x01').replace('\\)', '\x02')          # protect the maths brackets
+    t = re.sub(r'\s*\([^()]*\.{6,}[^()]*\)', '', t)                  # a bracket holding a blank: (density = ............ unit ............)
+    return t.replace('\x01', '\\(').replace('\x02', '\\)')
+def is_pure_fill(ln):
+    """A line that is only an answer blank: 'distance = ............ m', 'name ............', '1 ............'."""
+    t = ln.strip()
+    if t.startswith('{{') or re.search(r'\[\d+\]\s*$', t): return False
+    plain = outside_math(t)
+    return bool(DOT.search(plain)) and len(re.sub(r'\.+', '', plain).strip()) <= 40 and not re.search(r'[A-Za-z]{3,}\s+[A-Za-z]{3,}\s+[A-Za-z]{3,}', re.sub(r'\.+', '', plain))
+def dashboard_text(lay):
+    """The question as shown on the Question Bank card: every line, without answer blanks or answer lines."""
+    out = []
+    for ln in lay:
+        if ln.strip().startswith('{{ans:') or is_pure_fill(ln): continue
+        out.append(strip_blank(ln))
+    return '\n'.join(out)
+def to_space(lay):
+    """Viewer / PDF / Word text: no writing lines; answer blanks (labelled) are kept; blank space after each subpart by its marks
+    (1 mark = 1 line, 2 = 3, 3 = 4, then 1.5 per mark). The labelled blank goes at the end of the subpart, after the space."""
+    out = []; pending = 0; fills = []
     def flush():
-        nonlocal pending
+        nonlocal pending, fills
         if pending: out.append('{{ans:gap:%d}}' % (pending * LINE)); pending = 0
-    for ln in layout.split('\n'):
+        out.extend(fills); fills = []
+    for ln in lay:
         t = ln.strip()
         if t.startswith('{{ans:'): continue
-        if is_fill(ln) and not t.startswith('{{'):
-            ln2 = strip_inline_fill(ln)
-            if ln2 != ln and not is_fill(ln2) and re.sub(r'\[\d+\]|\s','',ln2): ln, t = ln2, ln2.strip()   # a question line with a blank inside it: keep the line
-            else: continue                                                       # a separate fill-in line: drop it
+        if is_pure_fill(ln): fills.append(ln); continue
         if PART.match(t) or t == '{{figure}}' or t.startswith('{{tbl:'): flush()
         out.append(ln)
         m = re.search(r'\[(\d+)\]\s*$', ln) if not t.startswith('{{') else None
@@ -121,10 +131,11 @@ def build(dirs):
                     continue
                 if not clean(txt): lay.append('{{ans:dots}}') if dotted else None; continue
                 lay.append(nb(clean(txt)))
-            lay=[MATH_BLANK.sub('',l) for l in lay]   # remove answer blanks written inside the maths; equations to complete stay
             qid='%s-%d'%(qq['paper'],qq['qno'])
-            layout=to_space('\n'.join(lay))
-            question='\n'.join(l for l in lay if not l.startswith('{{ans:') and not is_fill(l))
+            layout=to_space(lay)
+            question=dashboard_text(lay)
+            for l_ in lay:   # safety: no line of real text may be lost from the question
+                if not (l_.strip().startswith('{{ans:') or is_pure_fill(l_)) and len(re.findall(r'[A-Za-z]{3,}', strip_blank(l_))) >= 3 and strip_blank(l_).strip() not in question: bad.append(('line lost from question', qid, l_[:60]))
             mm=re.match(r'0625/(\d+)/([A-Z]/[A-Z])/(\d+)',qq['paper']); sess,mon=SES[mm[2]]; yr=2000+int(mm[3])
             code='P%d'%qq['chnum']
             if cname.get(code)!=qq['chname']: bad.append(('chname',qid))
