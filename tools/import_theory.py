@@ -37,6 +37,13 @@ def walk(d):
     return out
 LINE = 480   # twips of answer space per writing line (about 8.5 mm)
 PART = re.compile(r'^\(([a-z]|[ivx]+)\)(\s|$)')
+# an answer blank written as a maths phrase in brackets: (\(acceleration = ............ m/s^2\))
+MATH_BLANK = re.compile(r'\s*\(\\\((?:(?!\\\)).)*?\.{6,}(?:(?!\\\)).)*?\\\)\)')
+def strip_inline_fill(ln):
+    """Remove answer blanks written inside a question line, e.g. '(W = ............ N) [2]' -> '[2]' kept, blank removed."""
+    ln2 = re.sub(r'\s*\([^()]*\.{6,}[^()]*\)', '', ln)                      # (velocity = ............ m/s)
+    ln2 = re.sub(r'\s*[A-Za-z_\\{}()\s]{0,30}=?\s*\.{6,}[^\[\]]*?(?=\s*(\[\d+\])?\s*$)', '', ln2) if DOT.search(outside_math(ln2)) and re.search(r'\[\d+\]\s*$', ln2) else ln2   # label = ...... [2]
+    return ln2
 def to_space(layout):
     """No dotted lines: after each subpart, blank space by its marks (1 mark = 1 line, 2 = 3, 3 = 4, then 1.5 per mark)."""
     out = []; pending = 0
@@ -46,22 +53,39 @@ def to_space(layout):
     for ln in layout.split('\n'):
         t = ln.strip()
         if t.startswith('{{ans:'): continue
-        if is_fill(ln) and not t.startswith('{{'): continue
+        if is_fill(ln) and not t.startswith('{{'):
+            ln2 = strip_inline_fill(ln)
+            if ln2 != ln and not is_fill(ln2) and re.sub(r'\[\d+\]|\s','',ln2): ln, t = ln2, ln2.strip()   # a question line with a blank inside it: keep the line
+            else: continue                                                       # a separate fill-in line: drop it
         if PART.match(t) or t == '{{figure}}' or t.startswith('{{tbl:'): flush()
         out.append(ln)
         m = re.search(r'\[(\d+)\]\s*$', ln) if not t.startswith('{{') else None
         if m: pending = (3 * int(m[1])) // 2
     flush()
     return '\n'.join(out)
+def parse_blob(blob):
+    """'(a) text [1]. (b)(i) text [2]. ...' -> [[part, '[1]', text], ...]"""
+    rows = []
+    for ch in re.split(r'(?<=\])\.?\s+(?=\([a-z]\))', blob.strip()):
+        m = re.match(r'^(\([a-z]\)(?:\([ivx]+\))?)\s+(.*?)\s*(?:\[(\d+)\])?\.?\s*$', ch, re.S)
+        if m: rows.append([m[1], '[' + m[3] + ']' if m[3] else '', m[2].strip()])
+        else: rows.append(['', '', ch.strip()])
+    return rows
 def build(dirs):
     recs=[];figs={};bad=[]
     for d in dirs:
-        items=walk(d); cur=None; qs=[]; schemes={}; i=0; paper_meta=None
+        items=walk(d); cur=None; qs=[]; schemes={}; i=0; paper_meta=None; keyB={}
         while i<len(items):
             it=items[i]
             if it[0]=='p':
                 m=re.match(r'Question (\d+) \[(.*?) \| Chapter (\d+): (.*?) \| (0625/\d+/[A-Z]/[A-Z]/\d+)\]',it[1])
                 if m: cur={'qno':int(m[1]),'chnum':int(m[3]),'chname':m[4],'paper':m[5],'body':[],'dir':d}; qs.append(cur)
+                elif re.match(r'Block \d+: ', it[1]): cur = None
+                elif it[1].startswith('Official Marking Scheme Answer Key') and items[i+1][0]=='t' and items[i+1][1][0][0].startswith('Q#'):
+                    cur=None
+                    for r_ in items[i+1][1][1:]:
+                        mk_=re.match(r'(0625/\d+/[A-Z]/[A-Z]/\d+) \(Q(\d+)\)', r_[1].strip())
+                        if mk_: keyB[int(r_[0])]=(mk_[1], int(mk_[2]), r_[3])
                 elif it[1].startswith('Official Mark Scheme'):
                     cur=None; pp=re.search(r'(0625/\d+/[A-Z]/[A-Z]/\d+)',it[1])[1]
                     for r in items[i+1][1][1:]: schemes.setdefault((pp,int(r[0])),[]).append([clean(r[1]),clean(r[2]),r[3].strip()])
@@ -71,6 +95,11 @@ def build(dirs):
                 if cur is not None: cur['body'].append(it)
             i+=1
         for qq in qs:
+            blob=None
+            if keyB:   # topic-grouped file: the heading number is only the position; the paper and its own question number are in the key
+                pp_, qn_, blob = keyB[qq['qno']]
+                if pp_ != qq['paper']: bad.append(('paper mismatch', qq['paper'], pp_))
+                qq['qno'] = qn_
             lay=[];marks=None;imgs=[]
             for it in qq['body']:
                 if it[0]=='t':
@@ -92,14 +121,14 @@ def build(dirs):
                     continue
                 if not clean(txt): lay.append('{{ans:dots}}') if dotted else None; continue
                 lay.append(nb(clean(txt)))
-            # a dotted line paragraph also came out as ' ' text: handled above (dotted flag)
+            lay=[MATH_BLANK.sub('',l) for l in lay]   # remove answer blanks written inside the maths; equations to complete stay
             qid='%s-%d'%(qq['paper'],qq['qno'])
             layout=to_space('\n'.join(lay))
             question='\n'.join(l for l in lay if not l.startswith('{{ans:') and not is_fill(l))
             mm=re.match(r'0625/(\d+)/([A-Z]/[A-Z])/(\d+)',qq['paper']); sess,mon=SES[mm[2]]; yr=2000+int(mm[3])
             code='P%d'%qq['chnum']
             if cname.get(code)!=qq['chname']: bad.append(('chname',qid))
-            sch=schemes.get((qq['paper'],qq['qno']))
+            sch=parse_blob(blob) if blob is not None else schemes.get((qq['paper'],qq['qno']))
             if not sch: bad.append(('no scheme',qid))
             if marks is None: bad.append(('no total',qid))
             if imgs:
