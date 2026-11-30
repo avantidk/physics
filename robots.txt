@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://avantidk.github.io/physics/sitemap.xml

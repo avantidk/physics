@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 let OPTS = null;
-const SITE_VERSION = '40';   /* website version: matches the published version number */
+const SITE_VERSION = '41';   /* website version: matches the published version number */
 window.__SITE_VER = SITE_VERSION;
 /* the n-th (0 = first) figure of a question whose figure object may carry more figures in .more */
 window.__figNth = function (f, n) { return !f ? null : n ? ((f.more || [])[n - 1] || null) : f; };
@@ -218,7 +218,7 @@ function buildTheory(q, n) {
     const tl = line.trim(); if (!tl) return;
     let m = /^\{\{ans:(dots|gap)(?::(\d+))?\}\}$/.exec(tl);
     if (m) { kids.push(m[1] === 'dots' ? h('div', { class: 'aln' }) : h('div', { style: 'height:' + Math.round(Math.min(6000, +m[2]) / 15) + 'px' })); return; }
-    if (tl === '{{figure}}') { const f = window.__figNth(q.f, fi++); if (f) { const fz = window.__figSz(f.w, f.h); kids.push(h('img', { class: 'fig', alt: 'Figure', src: figSrc(f), width: fz.w, height: fz.h })); } return; }
+    if (tl === '{{figure}}') { const f = window.__figNth(q.f, fi++); if (f) { const fz = window.__figSz(f.w, f.h); kids.push(h('img', { class: 'fig', alt: 'Diagram for IGCSE Physics question ' + q.i, src: figSrc(f), width: fz.w, height: fz.h })); } return; }
     m = /^\{\{tbl:([\s\S]*)\}\}$/.exec(tl);
     if (m) { const rows = m[1].split('\x1e').map(r => r.split('\x1f')); kids.push(h('table', { class: 'dt' }, rows.map((r, ri) => h('tr', {}, r.map(c => { const cell = h(ri ? 'td' : 'th'); cell.insertAdjacentHTML('afterbegin', boldHtml(tallToDisplay(c))); return cell; }))))); return; }
     kids.push(lineEl(line));
@@ -245,7 +245,7 @@ function buildQ(q, n, p) {
   if (!stems.includes(stem)) stems.push(stem);
   const kids = [...stems];
   if (mt) kids.push(matchTable(mt));
-  if (q.f) { const fz = window.__figSz(q.f.w, q.f.h); kids.push(h('img', { class: 'fig', alt: 'Figure', src: figSrc(q.f), width: fz.w, height: fz.h })); }
+  if (q.f) { const fz = window.__figSz(q.f.w, q.f.h); kids.push(h('img', { class: 'fig', alt: 'Diagram for IGCSE Physics question ' + q.i, src: figSrc(q.f), width: fz.w, height: fz.h })); }
   if (after) { const aft = stemKids(after); let st2 = aft[aft.length - 1] && aft[aft.length - 1].tagName === 'DIV' ? aft[aft.length - 1] : null; if (!st2) { st2 = h('div', { class: 'stem' }); aft.push(st2); } tags.forEach(t => t && st2.append(t)); kids.push(...aft); }
   if (q.o.length) kids.push(h('div', { class: 'opts ' + cls, style: q.o.some(o => /\\d?frac/.test(o)) ? 'row-gap:.8em' : '' }, q.o.map((o, i) => h('div', { class: 'opt' }, h('b', { text: '(' + 'ABCD'[i] + ')' }), h('span', { text: o })))));
   const node = h('div', { class: 'sq' }, q.head ? h('div', { class: 'qhead', text: q.head }) : null, h('div', { class: 'qn', text: n + '.' }), h('div', { class: 'qb' }, kids));
@@ -883,29 +883,52 @@ function qbCompact(r, withKcet) {
   if (Array.isArray(r.scheme) && r.scheme.length) q.ms = r.scheme;
   return q;
 }
-/* pictures are in qb/data/figures.json (not inside pyq.json / nonpyq.json); loaded once, shared with the Question Bank */
-let figP = null;
-window.__getFigs = function () {
-  if (!figP) figP = fetch('qb/data/figures.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('figures'); return r.json(); }).then(m => {
+/* pictures are in qb/data/figs/<question>.json (one small file per question, made from qb/data/figures.json by tools/split_figures.py),
+   so only the figures of the questions on screen are downloaded. __getFigs(ids) loads those questions' figures; __getFigs() loads them all.
+   Either way it resolves to one shared map { id: figure } that grows as more arrive. */
+const FIGMAP = {}, figFileP = {};
+let figIdxP = null;
+function figChunkOf(id) { return String(id).replace(/#\d+$/, '').replace(/[^A-Za-z0-9-]+/g, '_'); }
+function figIndex() {
+  if (!figIdxP) figIdxP = fetch('qb/data/figs/index.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('figures'); return r.json(); }).then(a => new Set(a)).catch(e => { figIdxP = null; throw e; });
+  return figIdxP;
+}
+function figFile(c) {
+  if (!figFileP[c]) figFileP[c] = fetch('qb/data/figs/' + c + '.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('figures'); return r.json(); }).then(m => {
     /* a question with several figures keeps the first under its id and the others under "id#2", "id#3" ...; gather them into figure.more (in order) */
-    Object.keys(m).forEach(k => { const x = /^(.+)#(\d+)$/.exec(k); if (!x) return; const b = m[x[1]]; if (b) { (b.more = b.more || [])[Number(x[2]) - 2] = m[k]; } delete m[k]; });
-    return m;
-  }).catch(e => { figP = null; throw e; });
-  return figP;
+    Object.keys(m).forEach(k => { if (!/#\d+$/.test(k)) FIGMAP[k] = m[k]; });
+    Object.keys(m).forEach(k => { const x = /^(.+)#(\d+)$/.exec(k); if (!x) return; const b = FIGMAP[x[1]]; if (b) (b.more = b.more || [])[Number(x[2]) - 2] = m[k]; });
+  }).catch(e => { delete figFileP[c]; throw e; });
+  return figFileP[c];
+}
+window.__getFigs = function (ids) {
+  return figIndex().then(idx => {
+    const want = ids ? Array.from(new Set(Array.from(ids, figChunkOf))).filter(c => idx.has(c)) : Array.from(idx);
+    return Promise.all(want.map(figFile));
+  }).then(() => FIGMAP);
 };
 let bankP = null;
 function loadBank() {
   if (window.__BANK) return Promise.resolve(window.__BANK);
-  if (!bankP) bankP = Promise.all([fetch('bank-meta.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('bank-meta'); return r.json(); }), qbJson('pyq'), qbJson('nonpyq'), window.__getFigs().catch(() => ({}))]).then(([meta, py, np, figs]) => {
+  if (!bankP) bankP = Promise.all([fetch('bank-meta.json?v=' + SITE_VERSION).then(r => { if (!r.ok) throw new Error('bank-meta'); return r.json(); }), qbJson('pyq'), qbJson('nonpyq')]).then(([meta, py, np]) => {
+    const figs = FIGMAP;   /* figures already downloaded; the rest arrive with bankFigs() for the questions being shown or saved */
     const qs = []; py.concat(np).forEach(r => { if (figs && figs[r.id] && !r.figure) r.figure = figs[r.id]; const q = qbCompact(r); if (q) qs.push(q); });
     return { chapters: meta.chapters, syl: meta.syl, qs };
   }).catch(e => { bankP = null; throw e; });
   return bankP;
 }
+/* figures of these bank questions (ids), downloaded and attached before they are drawn or saved; a figure that cannot load is left out */
+async function bankFigs(ids) {
+  if (!BANK || !ids || !ids.length) return;
+  const want = ids.filter(id => { const q = BYID.get(id); return q && !q.f; }); if (!want.length) return;
+  const m = await window.__getFigs(want).catch(() => FIGMAP);
+  want.forEach(id => { const q = BYID.get(id), f = m[id]; if (q && !q.f && f && f.svg) q.f = f; });
+}
 /* ---------- Question Bank tab "Export PPT": same black Avanti slides as the PYQ ChapterWise PPT, for any selection ---------- */
 window.__qbCwPptx = async function (ids, explain, key) {
   if (!need('pptx')) throw new Error('Your plan includes PDF downloads only');
   if (!BANK) { const bank = await loadBank(); BANK = bank; BANK.all = bank.qs.slice(); bank.qs.forEach(q => BYID.set(q.i, q)); bank.chapters.forEach(c => CHMAP.set(c.c, c)); }
+  await bankFigs(Array.from(ids || []));
   /* KCET questions are kept out of the main bank (a separate exam), so look any id that is not there up in the raw PYQ file */
   let xtra = null; if (ids.some(i => !BYID.has(i))) { xtra = new Map(); (await qbJson('pyq')).forEach(r => { if (r.exam === 'KCET' || r.exam === 'IAT' || r.exam === 'NDA') { const q = qbCompact(r, true); if (q) xtra.set(q.i, q); } }); }
   const qs = ids.map(i => BYID.get(i) || (xtra && xtra.get(String(i)))).filter(Boolean); if (!qs.length) throw new Error('no questions found');
@@ -986,7 +1009,15 @@ function showPdfPrev(T) {
   const P = PDFT[T], wrap = $('#' + T + 'Prev'), msg = $('#' + T + 'Msg'), pb = $('#' + T + 'Pages'); if (!wrap) return;
   wrap.textContent = ''; wrap._et = (wrap._et || 0) + 1; pb.hidden = true; pb.textContent = ''; /* a late explanation load for the old paper is dropped */
   const r = P.sel && pdfRows(T).find(x => x.k === P.sel), ex = $('#' + T + 'Exp'); if (ex) { ex.hidden = !r; ex.querySelectorAll('button:not(.wsbtn)').forEach(b => { b.dataset.k = r ? r.k : ''; }); }
-  if (!r) { msg.className = 'msg'; msg.textContent = 'Click a row to preview it. The PDF, Word and PowerPoint buttons above the preview save it.'; return; }
+  wrap.hidden = !r;   /* no empty preview box before anything is picked */
+  if (r && r.qs.some(q => !q.f && !q._figTried)) {   /* download this paper's figures first, then draw it (page breaks depend on them) */
+    msg.className = 'msg'; msg.textContent = 'Loading\u2026';
+    r.qs.forEach(q => { q._figTried = true; });
+    Object.keys(BK).forEach(k => { if (k.indexOf('pg|') === 0) delete BK[k]; });
+    bankFigs(r.qs.map(q => q.i)).then(() => { Object.keys(BK).forEach(k => { if (k.indexOf('pg|') === 0) delete BK[k]; }); if (P.sel === r.k) showPdfPrev(T); });
+    return;
+  }
+  if (!r) { msg.className = 'msg'; msg.textContent = (T === 'cw' ? 'Pick a chapter' : 'Pick a question paper') + ' on the left to preview it here. The PDF, Word and PowerPoint buttons above the preview save it.'; return; }
   const pages = pdfPages(T, r).map(p => Object.assign({}, p, { key: !!P.key, exp: !!P.exp })), tok = P.tok = (P.tok || 0) + 1; let warn = false;
   const scalers = pages.map(() => { const sc = h('div', { class: 'pgscale' }); wrap.append(h('div', { class: 'pgbox' }, sc)); return sc; }); rescale();
   const say = (done) => { msg.className = 'msg' + (warn ? ' warn' : ''); msg.textContent = ''; msg.append(h('b', { text: r.name + ':' }), ' ' + qWord(r.qs.length) + ', ' + pages.length + (pages.length === 1 ? ' page.' : ' pages' + (done ? ' (scroll to see all).' : ', loading\u2026'))); };
@@ -1017,9 +1048,19 @@ function syncQbPop(t) {
 function syncQbChecks() {
   document.querySelectorAll('#qbPop .tb-item[data-qbpanel]').forEach(b => { const pn = document.getElementById(b.getAttribute('data-qbpanel')), on = !!(pn && !pn.hidden); b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-selected', String(on)); });
 }
-function setTab(t) {
+/* each top tab has its own address (#pyqs, #quiz; the Question Bank is the plain address), so Back / Forward move between tabs,
+   a refresh stays on the tab, and a shared link opens the right one */
+const TAB_HASH = { qb: '', pyq: '#pyqs', quiz: '#quiz' };
+const TAB_TITLE = { qb: 'IGCSE Physics 0625 Question Bank: Past Paper MCQs by Chapter | PhyNik', pyq: 'IGCSE Physics 0625 Past Papers (PYQs) with Answers | PhyNik', quiz: 'IGCSE Physics 0625 Online Quiz and Mock Tests | PhyNik' };
+function tabFromHash() { const x = location.hash.toLowerCase(); return x === '#quiz' ? 'quiz' : (x === '#pyqs' || x === '#pyq') ? 'pyq' : (x === '' || x === '#' || x === '#bank' || x === '#qb') ? 'qb' : null; }
+let CUR_TAB = 'qb';
+function setTab(t, how) {
   /* remember the tab for this visit, so a refresh stays where you are */
-  if (t === 'qb' || t === 'pyq' || t === 'quiz') { try { sessionStorage.setItem('phynik-tab', t); } catch (e) { /* optional */ } }
+  if (t === 'qb' || t === 'pyq' || t === 'quiz') {
+    try { sessionStorage.setItem('phynik-tab', t); } catch (e) { /* optional */ }
+    CUR_TAB = t; document.title = TAB_TITLE[t];
+    if (how !== 'none' && tabFromHash() !== t) { try { history[how === 'replace' ? 'replaceState' : 'pushState'](null, '', location.pathname + location.search + TAB_HASH[t]); } catch (e) { /* file:// or sandbox */ } }
+  }
   if (t === 'pyq') { pyqShow(); return; }
   const pv = $('#viewPyq'); if (pv) pv.hidden = true;
   setTabInner(t);
@@ -1346,7 +1387,7 @@ function buildShell() {
   root.append(
     h('div', { class: 'shell' },
       h('header', { class: 'topbar' },
-        h('div', { class: 'tb-head' }, h('img', { class: 'tb-logo', src: 'img/ankit-logo.png', alt: 'PhyNik', width: 145, height: 51 }), h('h1', { class: 'tb-title', text: 'PhyNik', style: 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap' }), null),
+        h('div', { class: 'tb-head' }, h('img', { class: 'tb-logo', src: 'img/ankit-logo.png', alt: 'PhyNik', width: 145, height: 51 }), h('h1', { class: 'tb-title', text: 'PhyNik: IGCSE Physics (0625) question bank, past papers and quiz', style: 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap' }), null),
         h('button', { type: 'button', class: 'tb-theme', id: 'themeBtn', 'data-act': 'theme', 'aria-pressed': 'false' }),
         h('button', { type: 'button', class: 'tb-theme tb-guide', id: 'guideBtn', 'data-act': 'guide', title: 'Guide: what is in this site', 'aria-label': 'Guide: what is in this site', html: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1.1-1.4 2.1"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>' }),
         h('button', { type: 'button', class: 'tb-theme tb-info', id: 'qbInfoBtn', 'data-act': 'qbinfo', 'aria-haspopup': 'true', 'aria-expanded': 'false', title: 'Question Bank overview', 'aria-label': 'Question Bank overview', html: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>' }),
@@ -1362,6 +1403,7 @@ function buildShell() {
         h('div', { id: 'viewSyl', class: 'sy-wrap', hidden: true }),
         h('div', { id: 'viewPortal', class: 'pt-wrap', hidden: true })),
       h('footer', { class: 'app-foot', id: 'appFoot' },
+        h('nav', { class: 'af-links', 'aria-label': 'More pages', style: 'display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:13px' }, h('a', { href: 'past-papers/', text: 'IGCSE Physics past papers' }), h('a', { href: 'topics/', text: 'Questions by topic' })),
         h('span', { class: 'af-brand' }, 'Made with ', h('span', { class: 'af-heart', style: 'color:#e11d48', 'aria-label': 'love', text: '\u2665' }), ' by Nikhil'),
         h('span', { class: 'af-ver', id: 'appFootSite' }),
         h('span', { class: 'af-ver', id: 'appFootVer', text: 'Version ' + SITE_VERSION }),
@@ -1445,10 +1487,17 @@ function boot() {
     }
   } };
   qbInit();
-  try { const t = sessionStorage.getItem('phynik-tab'); if (t === 'pyq' || t === 'quiz') setTab(t); } catch (e) { /* no saved tab: Question Bank */ }     /* a refresh stays on the same tab */
-  if (location.hash === '#quiz') setTab('quiz');     /* links shared from a quiz report open the Quiz tab */
-  window.addEventListener('hashchange', () => { if (location.hash === '#quiz') setTab('quiz'); });
-  try { const a = JSON.parse(localStorage.getItem('phynik-quiz-active') || 'null'); if (a && a.ids) setTab('quiz'); } catch (e) { /* no saved test */ }
+  /* the address picks the tab (#pyqs, #quiz; links shared from a quiz report end in #quiz); a plain address falls back to the tab of this visit */
+  let first = tabFromHash();
+  if (!location.hash) { try { const t = sessionStorage.getItem('phynik-tab'); if (t === 'pyq' || t === 'quiz') first = t; } catch (e) { /* no saved tab: Question Bank */ } }
+  try { const a = JSON.parse(localStorage.getItem('phynik-quiz-active') || 'null'); if (a && a.ids) first = 'quiz'; } catch (e) { /* no saved test */ }
+  if (first && first !== 'qb') setTab(first, 'replace'); else setTab('qb', location.hash && first === 'qb' ? 'replace' : 'none');
+  const onRoute = () => {
+    /* during a test the quiz keeps the page on the Quiz tab (its own Back handler shows why) */
+    if (window.AvantiQuiz && window.AvantiQuiz.hasActive && window.AvantiQuiz.hasActive()) { if (tabFromHash() !== 'quiz') try { history.replaceState(history.state, '', location.pathname + location.search + '#quiz'); } catch (e) { /* ignore */ } return; }
+    const t = tabFromHash(); if (t && t !== CUR_TAB) setTab(t, 'none');
+  };
+  window.addEventListener('popstate', onRoute); window.addEventListener('hashchange', onRoute);
 }
 /* ---------- Question bank tab: the question bank's own page and code, loaded on first use ---------- */
 let qbLoaded = false;
@@ -1472,9 +1521,9 @@ window.AvantiTeacher = {
   /* the question bank (same data as the Question Bank, DPPs and PYQs tabs), for the test maker */
   bank: () => ensureDpp().then(() => ({ qs: BANK.all, byId: BYID, chapters: CHMAP })),
   /* saved worksheets: the same PDF / Word / PowerPoint export and share menu as DPPs (plan checks inside) */
-  exportIds: async (ids, title, kind) => { await ensureDpp(); const pages = idPages(ids, title); if (!pages.length) { toast('None of these questions is in the question bank now'); return; } doExport(kind, { pages, file: title }); },
-  pdfIds: async (ids, title) => { await ensureDpp(); const pages = idPages(ids, title); if (!pages.length) { toast('None of these questions is in the question bank now'); return null; } return pdfBlobOf({ pages, file: title }); },
-  shareIds: async (btn, ids, title) => { await ensureDpp(); const pages = idPages(ids, title); if (!pages.length) { toast('None of these questions is in the question bank now'); return; } shareFrom(btn, title, () => pdfBlobOf({ pages, file: title })); },
+  exportIds: async (ids, title, kind) => { await ensureDpp(); await bankFigs(ids); const pages = idPages(ids, title); if (!pages.length) { toast('None of these questions is in the question bank now'); return; } doExport(kind, { pages, file: title }); },
+  pdfIds: async (ids, title) => { await ensureDpp(); await bankFigs(ids); const pages = idPages(ids, title); if (!pages.length) { toast('None of these questions is in the question bank now'); return null; } return pdfBlobOf({ pages, file: title }); },
+  shareIds: async (btn, ids, title) => { await ensureDpp(); await bankFigs(ids); const pages = idPages(ids, title); if (!pages.length) { toast('None of these questions is in the question bank now'); return; } shareFrom(btn, title, () => pdfBlobOf({ pages, file: title })); },
   math: node => math(node)
 };
 
